@@ -5,6 +5,9 @@
     SB_BASE_URL=https://host/v1 SB_API_KEY=... python -m scoreboard.run \
         --models my-model
 
+    python -m scoreboard.run --questions scoreboard/questions_v2.yaml \
+        --truths-only [--json truths.json]    # compute truths, no model
+
 Episodes stream to results/episodes_<tag>.jsonl, one JSON line each. An
 interrupted run resumes where it stopped: finished (model, arm,
 question, run) tuples are skipped. report.py turns the file into the
@@ -69,6 +72,26 @@ def load_done(path: Path) -> set[tuple]:
     return done
 
 
+def truths_only(args) -> int:
+    """Print every question's truth through the registry; 1 on failure."""
+    qs = load_questions(Path(args.questions), args.only)
+    out, bad = {}, 0
+    print(f"{'id':4} {'cls':3} {'kind':18} truth")
+    for q in qs:
+        try:
+            out[q["id"]] = t = compute_truth(q)
+            v = json.dumps(t["value"])
+            print(f"{q['id']:4} {q['class']:3} {t['kind']:18} "
+                  f"{v if len(v) <= 64 else v[:61] + '...'}")
+        except Exception as e:  # report every failure, then exit non-zero
+            bad += 1
+            print(f"{q['id']:4} {q['class']:3} FAILED {e!r}")
+    if args.json:
+        Path(args.json).write_text(json.dumps(out, indent=2))
+    print(f"\n{len(out)}/{len(qs)} truths computed")
+    return 1 if bad else 0
+
+
 def run(args) -> Path:
     qs = load_questions(Path(args.questions), args.only)
     truths = {q["id"]: compute_truth(q) for q in qs}
@@ -119,10 +142,16 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--questions", default=str(C.QUESTIONS))
     ap.add_argument("--base-url", default=C.BASE_URL)
     ap.add_argument("--api-key", default=C.API_KEY)
+    ap.add_argument("--truths-only", action="store_true",
+                    help="compute and print the truths, run no model")
+    ap.add_argument("--json", help="with --truths-only: write {id: truth}")
     ap.add_argument("--tag", default=datetime.date.today().isoformat(),
                     help="names the episodes file; reuse it to resume")
     return ap
 
 
 if __name__ == "__main__":
-    run(parser().parse_args())
+    a = parser().parse_args()
+    if a.truths_only:
+        raise SystemExit(truths_only(a))
+    run(a)

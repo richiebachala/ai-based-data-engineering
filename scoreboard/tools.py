@@ -120,6 +120,23 @@ def tool_query_metrics(
     return _truncate(text)
 
 
+DOCS = C.CODE / "setup" / "generated"
+DOC_DIRS = ("contracts", "runbooks")  # the manifests are answer keys
+
+
+def tool_list_documents() -> str:
+    return "\n".join(f"{d}/{f.name}" for d in DOC_DIRS
+                     for f in sorted((DOCS / d).glob("*.md")))
+
+
+def tool_read_document(path: str) -> str:
+    f = (DOCS / path).resolve()
+    if f.parent.name not in DOC_DIRS or f.parent.parent != DOCS.resolve() \
+            or f.suffix != ".md" or not f.is_file():
+        return "ERROR: no such document; call list_documents."
+    return _truncate(f.read_text())
+
+
 def _fn(name: str, description: str, properties: dict,
         required: list[str]) -> dict:
     return {"type": "function", "function": {
@@ -167,5 +184,15 @@ QUERY_METRICS = _fn(
                  "{\"customer__region\": \"EMEA\"}"}},
     ["metrics"])
 
-IMPLS = {"run_sql": tool_run_sql, "list_metrics": tool_list_metrics,
+LIST_DOCUMENTS = _fn(
+    "list_documents", "List the customer contracts and runbooks "
+    "(markdown) you can read.", {}, [])
+READ_DOCUMENT = _fn(
+    "read_document", "Read one document, e.g. contracts/<file>.md or "
+    "runbooks/<file>.md. Read-only.", {"path": {"type": "string"}},
+    ["path"])
+
+IMPLS = {"list_documents": tool_list_documents,
+         "read_document": tool_read_document,
+         "run_sql": tool_run_sql, "list_metrics": tool_list_metrics,
          "query_metrics": tool_query_metrics}

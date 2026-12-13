@@ -30,16 +30,20 @@ ambiguity_noted to true. Always state the rule you applied in definition.
 Tables (Trino catalog opspulse, schema raw):
 {tables}
 """
+DOCS = ("list_documents and read_document open customer contracts and "
+        "runbooks.")
 ARMS = {
     "baseline": {
-        "tools": [T.RUN_SQL, T.SUBMIT],
-        "text": "Data access: run_sql over the raw source-system tables.",
+        "tools": [T.RUN_SQL, T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
+        "text": "Data access: run_sql over the raw source-system tables. "
+        + DOCS,
     },
     "semantic": {
-        "tools": [T.LIST_METRICS, T.QUERY_METRICS, T.RUN_SQL, T.SUBMIT],
+        "tools": [T.LIST_METRICS, T.QUERY_METRICS, T.RUN_SQL,
+                  T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
         "text": "Data access: governed metrics first. list_metrics and "
         "query_metrics encode the company's agreed definitions; use "
-        "run_sql on the raw tables only when no metric fits.",
+        "run_sql on the raw tables only when no metric fits. " + DOCS,
     },
 }
 
