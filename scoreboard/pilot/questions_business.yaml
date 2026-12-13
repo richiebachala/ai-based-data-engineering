@@ -1,6 +1,6 @@
 # Phase 0 pilot, set 2: business wording. The rule is NOT spelled out.
-#   v01-v05  name a team's definition (only the semantic layer knows it)
-#   v06-v10  business vocabulary the agent must map to the schema
+#   v01-v05, v11-v15  name a team's definition (only the semantic layer knows it)
+#   v06-v10, v16-v20  business vocabulary the agent must map to the schema
 # Today is 2026-06-30, so "this quarter" starts 2026-04-01 and "this
 # month" starts 2026-06-01, matching the metric windows. ("Last quarter"
 # would be Q1 and "last 30 days" starts 2026-05-31, so neither is used.)
@@ -46,3 +46,47 @@ questions:
     class: A
     question: Which region had the most paying customers this quarter? Answer with the region code.
     truth: {def: finance, argmax: c.region}
+  - id: v11
+    class: A
+    question: How many Mid-Market customers in NA does sales ops count as active?
+    truth: {def: sales_ops, where: "c.region = 'NA' AND c.segment = 'Mid-Market'"}
+  - id: v12
+    class: A
+    question: Per product analytics, how many active customers are in EMEA?
+    truth: {def: product, where: "c.region = 'EMEA'"}
+  - id: v13
+    class: A
+    question: >-
+      Which segment has the most active customers by customer success's
+      definition? Answer with the segment name.
+    truth: {def: customer_success, argmax: c.segment}
+  - id: v14
+    class: A
+    question: How many active APAC customers does finance count?
+    truth: {def: finance, where: "c.region = 'APAC'"}
+  - id: v15
+    class: A
+    question: Using sales ops' definition, how many active Enterprise customers do we have?
+    truth: {def: sales_ops, where: "c.segment = 'Enterprise'"}
+  - id: v16
+    class: A
+    question: How many SMB customers paid us this quarter?
+    truth: {def: finance, where: "c.segment = 'SMB'"}
+  - id: v17
+    class: A
+    question: How many EMEA customers raised a support ticket this month?
+    truth: {def: customer_success, where: "c.region = 'EMEA'"}
+  - id: v18
+    class: A
+    question: >-
+      Which region had the fewest customers with devices reporting in this
+      month? Answer with the region code.
+    truth: {def: product, argmin: c.region}
+  - id: v19
+    class: A
+    question: How many Enterprise customers in LATAM ordered from us this quarter?
+    truth: {def: sales_ops, where: "c.region = 'LATAM' AND c.segment = 'Enterprise'"}
+  - id: v20
+    class: A
+    question: How many Mid-Market customers had devices send data this month?
+    truth: {def: product, where: "c.segment = 'Mid-Market'"}

@@ -34,6 +34,9 @@ DBT_DIR = CODE / "opspulse_dbt"
 MF = CODE / ".venv-dbt" / "bin" / "mf"
 RESULTS = HERE.parent / "results"
 MAX_TURNS = 10
+MAX_OUTPUT_TOKENS = 4096   # per response: stops runaway generations
+REQUEST_TIMEOUT = 300      # seconds per model call
+EPISODE_BUDGET = 600       # seconds per question; over budget = fail
 MAX_TOOL_CHARS = 4000
 DIMENSIONS = ["customer__region", "customer__segment"]
 # A clarifying question on an ambiguous question passes only if it names at
@@ -65,15 +68,20 @@ DEFINITIONS = {  # the four OpsPulse "active customer" rules (definitions.sql)
 
 def trino_conn():
     return trino.dbapi.connect(
-        host="localhost", port=8080, user="agent", catalog="opspulse"
+        host="localhost", port=8080, user="agent", catalog="opspulse",
+        session_properties={"query_max_run_time": "60s"},
     )
 
 
 def sql_rows(sql: str) -> tuple[list[str], list[tuple]]:
-    cur = trino_conn().cursor()
-    cur.execute(sql)
-    rows = cur.fetchall()
-    return [d[0] for d in cur.description], rows
+    conn = trino_conn()
+    try:
+        cur = conn.cursor()
+        cur.execute(sql)
+        rows = cur.fetchall()
+        return [d[0] for d in cur.description], rows
+    finally:
+        conn.close()
 
 
 def compute_truth(q: dict) -> dict:
@@ -298,8 +306,11 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
     trajectory, usage = [], {"prompt": 0, "completion": 0}
     start, nudges = time.monotonic(), 0
     for _ in range(MAX_TURNS):
+        if time.monotonic() - start > EPISODE_BUDGET:
+            break
         resp = client.chat.completions.create(
-            model=model, messages=messages, tools=cfg["tools"]
+            model=model, messages=messages, tools=cfg["tools"],
+            max_tokens=MAX_OUTPUT_TOKENS, timeout=REQUEST_TIMEOUT,
         )
         if resp.usage:
             usage["prompt"] += resp.usage.prompt_tokens
@@ -340,8 +351,10 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
                                "result": result[:300]})
             messages.append({"role": "tool", "tool_call_id": tc.id,
                              "content": result})
+    over = time.monotonic() - start > EPISODE_BUDGET
     return {"answer": None, "trajectory": trajectory, "usage": usage,
-            "nudges": nudges, "seconds": time.monotonic() - start}
+            "nudges": nudges, "seconds": time.monotonic() - start,
+            "stopped": "budget" if over else "max_turns"}
 
 
 # --------------------------------------------------------------------------
@@ -358,7 +371,7 @@ def _num(x) -> float | None:
 
 def grade(q: dict, truth: dict, answer: dict | None) -> tuple[bool, str]:
     if not answer:
-        return False, "no_answer"
+        return False, "no_answer"  # max turns, budget or error: see stopped
     kind = answer.get("answer_type")
     value = _num(answer.get("value"))
     if value is None and kind == "number":
@@ -410,7 +423,9 @@ def settings(model: str) -> dict:
             "flash_attention": env("OLLAMA_FLASH_ATTENTION"),
             "quantization": next((ln.split()[-1] for ln in show.splitlines()
                                   if "quantization" in ln), None),
-            "temperature": "model default"}
+            "temperature": "model default",
+            "max_output_tokens": MAX_OUTPUT_TOKENS,
+            "episode_budget_s": EPISODE_BUDGET}
 
 
 def run(args) -> None:
@@ -441,7 +456,7 @@ def run(args) -> None:
                     except Exception as e:  # record, keep the run going
                         ep = {"answer": None, "trajectory": [],
                               "usage": {}, "nudges": 0, "seconds": 0,
-                              "error": str(e)[:500]}
+                              "stopped": "error", "error": str(e)[:500]}
                     ok, why = grade(q, truths[q["id"]], ep["answer"])
                     rec = {"model": model, "arm": arm, "qid": q["id"],
                            "class": q["class"], "run": run_no, "pass": ok,
