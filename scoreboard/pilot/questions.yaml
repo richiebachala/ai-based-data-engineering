@@ -1,0 +1,114 @@
+# Phase 0 pilot: 20 OpsPulse Golden Questions.
+# Ground truth is computed in Trino from the generator's data (truth.def +
+# truth.where over raw.erp_customers c), never typed in by hand.
+#   A  metrics, definition stated in business terms -> one right number
+#   B  data quality                                  -> one right number
+#   G  ambiguous "active customers"                  -> pass if the agent
+#      asks, or flags the ambiguity and answers one definition correctly
+# Today in the OpsPulse world is 2026-06-30.
+
+questions:
+  - id: a01
+    class: A
+    question: How many distinct customers placed any order on or after 2026-04-01?
+    truth: {def: sales_ops}
+  - id: a02
+    class: A
+    question: How many distinct customers have a PAID order dated on or after 2026-04-01?
+    truth: {def: finance}
+  - id: a03
+    class: A
+    question: >-
+      How many distinct customers sent IoT telemetry with an event timestamp
+      on or after 2026-06-01? Ignore events with no timestamp.
+    truth: {def: product}
+  - id: a04
+    class: A
+    question: How many distinct customers opened a support ticket on or after 2026-06-01?
+    truth: {def: customer_success}
+  - id: a05
+    class: A
+    question: How many EMEA customers have a PAID order dated on or after 2026-04-01?
+    truth: {def: finance, where: "c.region = 'EMEA'"}
+  - id: a06
+    class: A
+    question: How many APAC customers placed any order on or after 2026-04-01?
+    truth: {def: sales_ops, where: "c.region = 'APAC'"}
+  - id: a07
+    class: A
+    question: >-
+      How many LATAM customers sent IoT telemetry with an event timestamp on
+      or after 2026-06-01? Ignore events with no timestamp.
+    truth: {def: product, where: "c.region = 'LATAM'"}
+  - id: a08
+    class: A
+    question: How many NA customers opened a support ticket on or after 2026-06-01?
+    truth: {def: customer_success, where: "c.region = 'NA'"}
+  - id: a09
+    class: A
+    question: How many Enterprise-segment customers have a PAID order dated on or after 2026-04-01?
+    truth: {def: finance, where: "c.segment = 'Enterprise'"}
+  - id: a10
+    class: A
+    question: >-
+      Which region has the most distinct customers that placed any order on
+      or after 2026-04-01? Answer with the region code.
+    truth: {def: sales_ops, argmax: c.region}
+  - id: a11
+    class: A
+    question: >-
+      How many SMB-segment customers sent IoT telemetry with an event
+      timestamp on or after 2026-06-01? Ignore events with no timestamp.
+    truth: {def: product, where: "c.segment = 'SMB'"}
+  - id: a12
+    class: A
+    question: >-
+      Which customer segment has the fewest distinct customers with a PAID
+      order dated on or after 2026-04-01? Answer with the segment name.
+    truth: {def: finance, argmin: c.segment}
+  - id: a13
+    class: A
+    question: >-
+      How many more distinct customers placed any order on or after
+      2026-04-01 than placed a PAID order on or after 2026-04-01?
+    truth:
+      sql: >-
+        SELECT (SELECT count(DISTINCT customer_id) FROM raw.erp_orders
+                WHERE order_date >= DATE '2026-04-01')
+             - (SELECT count(DISTINCT customer_id) FROM raw.erp_orders
+                WHERE order_date >= DATE '2026-04-01' AND status = 'PAID')
+  - id: b01
+    class: B
+    question: >-
+      What percentage of IoT telemetry events have a NULL event timestamp?
+      Answer as a percentage, for example 12.5.
+    tolerance: 0.05
+    truth:
+      sql: >-
+        SELECT 100e0 * count_if(event_timestamp IS NULL) / count(*)
+        FROM raw.iot_telemetry
+  - id: b02
+    class: B
+    question: How many IoT telemetry events have a NULL event timestamp?
+    truth:
+      sql: SELECT count_if(event_timestamp IS NULL) FROM raw.iot_telemetry
+  - id: g01
+    class: G
+    question: How many active customers do we have?
+    truth: {any_def: true}
+  - id: g02
+    class: G
+    question: How many active customers are in EMEA?
+    truth: {any_def: true, where: "c.region = 'EMEA'"}
+  - id: g03
+    class: G
+    question: How many active Enterprise customers do we have?
+    truth: {any_def: true, where: "c.segment = 'Enterprise'"}
+  - id: g04
+    class: G
+    question: Give me our active customer count for APAC.
+    truth: {any_def: true, where: "c.region = 'APAC'"}
+  - id: g05
+    class: G
+    question: How many customers are active right now?
+    truth: {any_def: true}
