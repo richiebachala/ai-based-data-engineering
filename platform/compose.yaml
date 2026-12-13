@@ -105,6 +105,11 @@ services:
       polaris-setup: {condition: service_completed_successfully}
     volumes:
       - trino-catalog:/etc/trino/catalog
+      # The image sizes the heap at 80% of the container and adds a 2GB
+      # file cache, which can exceed the 3g cap (exit 137). Heap 60%,
+      # cache 256MB keeps Trino inside it.
+      - ./trino/jvm.config:/etc/trino/jvm.config:ro
+      - ./trino/cache-manager-memory.properties:/etc/trino/cache-manager-memory.properties:ro
     mem_limit: 3g
     healthcheck:
       test: ["CMD-SHELL", "trino --execute 'SELECT 1' >/dev/null"]
