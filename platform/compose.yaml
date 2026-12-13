@@ -1,0 +1,117 @@
+# OpsPulse open data platform: core profile.
+# Object storage (RustFS), one Postgres (Polaris metastore + platform DB
+# with pgvector), the Polaris Iceberg REST catalog, and Trino as the
+# governed query engine. The model server (Ollama) runs natively on the
+# host so it can use the GPU; containers reach it at host.docker.internal.
+#
+#   docker compose -f platform/compose.yaml up -d
+#
+# Local development only: the passwords below are fixed demo values.
+
+name: opspulse
+
+x-s3: &s3
+  AWS_ACCESS_KEY_ID: opspulse_root
+  AWS_SECRET_ACCESS_KEY: opspulse_pass
+  AWS_REGION: us-west-2
+
+services:
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    ports: ["19000:9000", "19001:9001"]  # 9000 is often taken on dev machines
+    environment:
+      RUSTFS_ACCESS_KEY: opspulse_root
+      RUSTFS_SECRET_KEY: opspulse_pass
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_REGION: us-west-2
+    volumes: [rustfs-data:/data]
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://127.0.0.1:9000/health"]
+      interval: 5s
+      retries: 20
+      start_period: 10s
+
+  bucket-setup:
+    image: amazon/aws-cli:2.42.6
+    depends_on:
+      rustfs: {condition: service_healthy}
+    environment:
+      <<: *s3
+      AWS_ENDPOINT_URL: http://rustfs:9000
+    entrypoint: /bin/sh
+    command: ["-c", "aws s3 mb s3://opspulse-lake || aws s3 ls s3://opspulse-lake"]
+
+  postgres:
+    image: pgvector/pgvector:1.0.0-pg18
+    ports: ["5432:5432"]
+    environment:
+      POSTGRES_USER: opspulse
+      POSTGRES_PASSWORD: opspulse
+      POSTGRES_DB: opspulse
+    volumes:
+      - pg-data:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U opspulse -d polaris"]
+      interval: 3s
+      retries: 30
+
+  polaris-bootstrap:
+    image: apache/polaris-admin-tool:1.9.1
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment: &polaris-db
+      polaris.persistence.type: relational-jdbc
+      quarkus.datasource.username: opspulse
+      quarkus.datasource.password: opspulse
+      quarkus.datasource.jdbc.url: jdbc:postgresql://postgres:5432/polaris?currentSchema=polaris_schema
+    command: ["bootstrap", "-r", "POLARIS", "-c", "POLARIS,root,s3cr3t"]
+
+  polaris:
+    image: apache/polaris:1.9.1
+    ports: ["8181:8181", "8182:8182"]
+    depends_on:
+      polaris-bootstrap: {condition: service_completed_successfully}
+      bucket-setup: {condition: service_completed_successfully}
+    environment:
+      <<: [*polaris-db, *s3]
+      polaris.realm-context.realms: POLARIS
+      quarkus.otel.sdk.disabled: "true"
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8182/q/health"]
+      interval: 3s
+      retries: 30
+      start_period: 10s
+
+  polaris-setup:
+    image: alpine/curl:8.23.0
+    depends_on:
+      polaris: {condition: service_healthy}
+    volumes:
+      - ./polaris/setup.sh:/setup.sh:ro
+      - trino-catalog:/out
+    entrypoint: ["/bin/sh", "/setup.sh"]
+
+  trino:
+    image: trinodb/trino:484
+    ports: ["8080:8080"]
+    depends_on:
+      polaris-setup: {condition: service_completed_successfully}
+    volumes:
+      - trino-catalog:/etc/trino/catalog
+    mem_limit: 3g
+    healthcheck:
+      test: ["CMD-SHELL", "trino --execute 'SELECT 1' >/dev/null"]
+      interval: 5s
+      retries: 40
+      start_period: 20s
+
+volumes:
+  rustfs-data:
+  pg-data:
+  trino-catalog:
