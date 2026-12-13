@@ -1,0 +1,14 @@
+# Local core stack only: Trino has no authentication in compose.yaml.
+opspulse:
+  target: dev
+  outputs:
+    dev:
+      type: trino
+      method: none
+      user: dbt
+      host: localhost
+      port: 8080
+      http_scheme: http
+      database: opspulse   # the Polaris catalog, as Trino names it
+      schema: analytics
+      threads: 4

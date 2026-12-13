@@ -1,0 +1,77 @@
+# The four OpsPulse "active customer" definitions as governed metrics.
+# Windows are literals from AS_OF = 2026-06-30, as in setup/sql/definitions.sql.
+semantic_models:
+  - name: customers
+    model: ref('stg_erp_customers')
+    entities:
+      - {name: customer, type: primary, expr: customer_id}
+    dimensions:
+      - {name: region, type: categorical}
+      - {name: segment, type: categorical}
+
+  - name: orders
+    model: ref('stg_erp_orders')
+    defaults: {agg_time_dimension: order_date}
+    entities:
+      - {name: order, type: primary, expr: order_id}
+      - {name: customer, type: foreign, expr: customer_id}
+    dimensions:
+      - {name: order_date, type: time, type_params: {time_granularity: day}}
+      - {name: status, type: categorical}
+    measures:
+      - {name: ordering_customers, agg: count_distinct, expr: customer_id}
+
+  - name: telemetry
+    model: ref('stg_iot_telemetry')
+    defaults: {agg_time_dimension: event_date}
+    entities:
+      - {name: event, type: primary, expr: event_id}
+      - {name: customer, type: foreign, expr: customer_id}
+    dimensions:
+      - {name: event_date, type: time, type_params: {time_granularity: day}}
+    measures:
+      - {name: telemetry_customers, agg: count_distinct, expr: customer_id}
+
+  - name: tickets
+    model: ref('stg_support_tickets')
+    defaults: {agg_time_dimension: created_at}
+    entities:
+      - {name: ticket, type: primary, expr: ticket_id}
+      - {name: customer, type: foreign, expr: customer_id}
+    dimensions:
+      - {name: created_at, type: time, type_params: {time_granularity: day}}
+    measures:
+      - {name: ticketing_customers, agg: count_distinct, expr: customer_id}
+
+metrics:
+  - name: active_customers_sales_ops
+    label: Active customers (sales ops)
+    description: Customers with any order in the last 90 days.
+    type: simple
+    type_params: {measure: ordering_customers}
+    filter: "{{ TimeDimension('order__order_date', 'day') }} >= DATE '2026-04-01'"
+
+  - name: active_customers_finance
+    label: Active customers (finance)
+    description: Customers with a PAID order in the last 90 days.
+    type: simple
+    type_params: {measure: ordering_customers}
+    filter: |
+      {{ TimeDimension('order__order_date', 'day') }} >= DATE '2026-04-01'
+      and {{ Dimension('order__status') }} = 'PAID'
+
+  - name: active_customers_product
+    label: Active customers (product analytics)
+    description: >
+      Customers with a telemetry event in the last 30 days. Events with a
+      NULL timestamp (about 4% of the feed) do not count.
+    type: simple
+    type_params: {measure: telemetry_customers}
+    filter: "{{ TimeDimension('event__event_date', 'day') }} >= DATE '2026-06-01'"
+
+  - name: active_customers_customer_success
+    label: Active customers (customer success)
+    description: Customers with a support ticket in the last 30 days.
+    type: simple
+    type_params: {measure: ticketing_customers}
+    filter: "{{ TimeDimension('ticket__created_at', 'day') }} >= DATE '2026-06-01'"

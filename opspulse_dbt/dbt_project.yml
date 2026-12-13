@@ -1,0 +1,12 @@
+name: opspulse
+version: "2.0.0"
+profile: opspulse
+model-paths: ["models"]
+models:
+  opspulse:
+    staging:
+      +materialized: view
+      +schema: staging
+    marts:
+      +materialized: table
+      +schema: marts

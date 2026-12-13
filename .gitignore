@@ -63,3 +63,5 @@ target/
 # Platform runtime artefacts
 .venv/
 platform/.local/
+.venv-dbt/
+.user.yml

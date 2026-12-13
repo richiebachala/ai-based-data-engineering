@@ -1,0 +1,6 @@
+# Open platform (v2): dbt Core + Trino adapter + MetricFlow, in its own venv:
+#   python3 -m venv .venv-dbt && .venv-dbt/bin/pip install -r requirements-dbt.txt
+# The MetricFlow extra is named after the adapter package: dbt-trino.
+dbt-core>=1.10,<2
+dbt-trino>=1.10,<2
+dbt-metricflow[dbt-trino]>=0.16,<0.17

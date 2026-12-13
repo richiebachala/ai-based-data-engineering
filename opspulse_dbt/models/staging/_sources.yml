@@ -1,0 +1,10 @@
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: erp_customers
+      - name: erp_orders
+      - name: crm_accounts
+      - name: iot_devices
+      - name: iot_telemetry
+      - name: support_tickets
