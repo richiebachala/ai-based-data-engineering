@@ -1,0 +1,129 @@
+{
+  "gemma4:12b / baseline": {
+    "A": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "B": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "G": {
+      "pass@1": 0.0,
+      "pass^k": 0.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 75.0,
+      "pass^k": 75.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 5636,
+    "seconds_per_correct": 73.2,
+    "no_answer": 0,
+    "reasons": {
+      "ok": 45,
+      "wrong_number": 15
+    }
+  },
+  "gemma4:12b / semantic": {
+    "A": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "B": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "G": {
+      "pass@1": 93.3,
+      "pass^k": 80.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 98.3,
+      "pass^k": 95.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 5576,
+    "seconds_per_correct": 56.9,
+    "no_answer": 0,
+    "reasons": {
+      "ok": 45,
+      "clarified_4defs": 13,
+      "flagged+finance": 1,
+      "wrong_number": 1
+    }
+  },
+  "gpt-oss:20b / baseline": {
+    "A": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "B": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "G": {
+      "pass@1": 46.7,
+      "pass^k": 0.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 86.7,
+      "pass^k": 75.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 2416,
+    "seconds_per_correct": 16.6,
+    "no_answer": 1,
+    "reasons": {
+      "ok": 45,
+      "clarified_3defs": 4,
+      "wrong_number": 4,
+      "clarified_2defs": 3,
+      "clarified_uninformed": 3,
+      "no_answer": 1
+    }
+  },
+  "gpt-oss:20b / semantic": {
+    "A": {
+      "pass@1": 92.3,
+      "pass^k": 76.9,
+      "runs": 3
+    },
+    "B": {
+      "pass@1": 66.7,
+      "pass^k": 50.0,
+      "runs": 3
+    },
+    "G": {
+      "pass@1": 66.7,
+      "pass^k": 0.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 83.3,
+      "pass^k": 55.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 3500,
+    "seconds_per_correct": 17.8,
+    "no_answer": 4,
+    "reasons": {
+      "ok": 40,
+      "no_answer": 4,
+      "clarified_4defs": 7,
+      "flagged+sales_ops": 2,
+      "unflagged+sales_ops": 5,
+      "wrong_number": 1,
+      "clarified_2defs": 1
+    }
+  }
+}

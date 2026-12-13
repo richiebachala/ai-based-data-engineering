@@ -1,0 +1,11 @@
+== main
+gemma4:12b / baseline        A: 100.0/100.0  B: 100.0/100.0  G:   0.0/  0.0  all:  75.0/ 75.0  tok/ok 5636  s/ok 73.2
+gemma4:12b / semantic        A: 100.0/100.0  B: 100.0/100.0  G:  93.3/ 80.0  all:  98.3/ 95.0  tok/ok 5576  s/ok 56.9
+gpt-oss:20b / baseline       A: 100.0/100.0  B: 100.0/100.0  G:  46.7/  0.0  all:  86.7/ 75.0  tok/ok 2416  s/ok 16.6
+gpt-oss:20b / semantic       A:  92.3/ 76.9  B:  66.7/ 50.0  G:  66.7/  0.0  all:  83.3/ 55.0  tok/ok 3500  s/ok 17.8
+== business
+gemma4:12b / baseline        A:  51.7/ 45.0  all:  51.7/ 45.0  tok/ok 20147  s/ok 299.2
+gemma4:12b / semantic        A: 100.0/100.0  all: 100.0/100.0  tok/ok 4548  s/ok 40.5
+gpt-oss:20b / baseline       A:  40.0/ 30.0  all:  40.0/ 30.0  tok/ok 7748  s/ok 67.3
+gpt-oss:20b / semantic       A:  88.3/ 75.0  all:  88.3/ 75.0  tok/ok 4198  s/ok 22.8
+done Sun Dec 13 07:12:01 PST 2026

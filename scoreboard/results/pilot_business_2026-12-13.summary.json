@@ -1,0 +1,82 @@
+{
+  "gemma4:12b / baseline": {
+    "A": {
+      "pass@1": 51.7,
+      "pass^k": 45.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 51.7,
+      "pass^k": 45.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 20147,
+    "seconds_per_correct": 299.2,
+    "no_answer": 15,
+    "reasons": {
+      "wrong_number": 14,
+      "no_answer": 15,
+      "ok": 31
+    }
+  },
+  "gemma4:12b / semantic": {
+    "A": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 100.0,
+      "pass^k": 100.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 4548,
+    "seconds_per_correct": 40.5,
+    "no_answer": 0,
+    "reasons": {
+      "ok": 60
+    }
+  },
+  "gpt-oss:20b / baseline": {
+    "A": {
+      "pass@1": 40.0,
+      "pass^k": 30.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 40.0,
+      "pass^k": 30.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 7748,
+    "seconds_per_correct": 67.3,
+    "no_answer": 1,
+    "reasons": {
+      "wrong_number": 17,
+      "clarified_unambiguous": 18,
+      "ok": 24,
+      "no_answer": 1
+    }
+  },
+  "gpt-oss:20b / semantic": {
+    "A": {
+      "pass@1": 88.3,
+      "pass^k": 75.0,
+      "runs": 3
+    },
+    "all": {
+      "pass@1": 88.3,
+      "pass^k": 75.0,
+      "runs": 3
+    },
+    "tokens_per_correct": 4198,
+    "seconds_per_correct": 22.8,
+    "no_answer": 1,
+    "reasons": {
+      "ok": 53,
+      "clarified_unambiguous": 1,
+      "no_answer": 1,
+      "wrong_number": 5
+    }
+  }
+}

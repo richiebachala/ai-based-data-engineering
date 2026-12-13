@@ -137,6 +137,30 @@ def tool_read_document(path: str) -> str:
     return _truncate(f.read_text())
 
 
+_LINEAGE = None
+
+
+def tool_get_lineage(node: str, direction: str = "downstream",
+                     column: str | None = None) -> str:
+    """dbt lineage from the manifest: what depends on a node, or what a
+    node depends on; with ``column``, what breaks if it is dropped."""
+    global _LINEAGE
+    if _LINEAGE is None:
+        from .lineage import Lineage
+        man = C.DBT_DIR / "target" / "manifest.json"
+        _LINEAGE = Lineage(json.loads(man.read_text()))
+    try:
+        if column:
+            hit = _LINEAGE.column_impact(node, column)
+            out = _LINEAGE._pick(hit, None)
+        else:
+            out = _LINEAGE.related(node, direction)
+    except KeyError:
+        return ("ERROR: unknown node; use a model, semantic model or "
+                "metric name, or raw.<table> for a source.")
+    return "\n".join(out) or "(nothing)"
+
+
 def _fn(name: str, description: str, properties: dict,
         required: list[str]) -> dict:
     return {"type": "function", "function": {
@@ -192,7 +216,20 @@ READ_DOCUMENT = _fn(
     "runbooks/<file>.md. Read-only.", {"path": {"type": "string"}},
     ["path"])
 
+GET_LINEAGE = _fn(
+    "get_lineage", "dbt lineage. Lists every model, semantic model and "
+    "metric downstream (depends on) or upstream (is depended on by) a "
+    "node, as resource_type.name. With column, lists what breaks if "
+    "that column of the node is dropped.",
+    {"node": {"type": "string", "description": "A model, semantic model "
+              "or metric name, or raw.<table> for a source table"},
+     "direction": {"type": "string",
+                   "enum": ["downstream", "upstream"]},
+     "column": {"type": ["string", "null"]}},
+    ["node"])
+
 IMPLS = {"list_documents": tool_list_documents,
+         "get_lineage": tool_get_lineage,
          "read_document": tool_read_document,
          "run_sql": tool_run_sql, "list_metrics": tool_list_metrics,
          "query_metrics": tool_query_metrics}

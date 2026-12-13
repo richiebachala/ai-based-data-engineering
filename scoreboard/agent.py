@@ -39,11 +39,12 @@ ARMS = {
         + DOCS,
     },
     "semantic": {
-        "tools": [T.LIST_METRICS, T.QUERY_METRICS, T.RUN_SQL,
-                  T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
+        "tools": [T.LIST_METRICS, T.QUERY_METRICS, T.GET_LINEAGE,
+                  T.RUN_SQL, T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
         "text": "Data access: governed metrics first. list_metrics and "
         "query_metrics encode the company's agreed definitions; use "
-        "run_sql on the raw tables only when no metric fits. " + DOCS,
+        "run_sql on the raw tables only when no metric fits. get_lineage "
+        "answers what depends on what. " + DOCS,
     },
 }
 
