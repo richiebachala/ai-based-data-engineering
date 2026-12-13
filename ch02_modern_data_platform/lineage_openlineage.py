@@ -23,13 +23,18 @@ import uuid
 from datetime import datetime, timezone
 
 from openlineage.client import OpenLineageClient
-from openlineage.client.run import (
+from openlineage.client.event_v2 import (
+    Dataset,
+    Job,
+    Run,
     RunEvent,
     RunState,
-    Run,
-    Job,
-    Dataset,
 )
+from openlineage.client.facet_v2 import error_message_run
+
+# openlineage-python 1.x (event_v2). Identifies the emitter in lineage UIs;
+# schemaURL is set automatically by the client.
+PRODUCER = "https://github.com/richiebachala/ai-based-data-engineering"
 
 
 def _utc_now_iso() -> str:
@@ -51,7 +56,7 @@ def emit_ingestion_lineage(
         target_table: Target Snowflake table name (lowercase)
         namespace:    OpenLineage namespace (default: "opspu")
     """
-    client = OpenLineageClient.from_environment()
+    client = OpenLineageClient()  # reads OPENLINEAGE_URL from env
 
     client.emit(
         RunEvent(
@@ -72,6 +77,7 @@ def emit_ingestion_lineage(
                     name=target_table,
                 )
             ],
+            producer=PRODUCER,
         )
     )
 
@@ -93,7 +99,7 @@ def emit_transformation_lineage(
         job_name:      dbt model name (e.g. "fct_active_customers")
         namespace:     OpenLineage namespace
     """
-    client = OpenLineageClient.from_environment()
+    client = OpenLineageClient()  # reads OPENLINEAGE_URL from env
 
     client.emit(
         RunEvent(
@@ -110,6 +116,7 @@ def emit_transformation_lineage(
                     namespace="snowflake://opspu/marts", name=output_table
                 )
             ],
+            producer=PRODUCER,
         )
     )
 
@@ -121,16 +128,24 @@ def emit_failure(
     namespace: str = "opspu",
 ) -> None:
     """Emit an OpenLineage FAIL event with error metadata."""
-    client = OpenLineageClient.from_environment()
+    client = OpenLineageClient()  # reads OPENLINEAGE_URL from env
 
     client.emit(
         RunEvent(
             eventType=RunState.FAIL,
             eventTime=_utc_now_iso(),
-            run=Run(runId=run_id),
+            run=Run(
+                runId=run_id,
+                facets={
+                    "errorMessage": error_message_run.ErrorMessageRunFacet(
+                        message=error_message, programmingLanguage="python"
+                    )
+                },
+            ),
             job=Job(namespace=namespace, name=job_name),
             inputs=[],
             outputs=[],
+            producer=PRODUCER,
         )
     )
 

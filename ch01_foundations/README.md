@@ -10,7 +10,8 @@
 ## Key concepts
 
 - **AI-based data engineering** = context pipelines + structured generation + evaluation controls
-- **Three trust primitives**: Quality (D3–D4), Provenance (D5–D6), Semantics (D1–D2)
+- **Four trust primitives**: Semantics (D1–D2), Quality (D3–D4), Governance (D5), Provenance (D6)
+- **AI-ready** = total ≥ 15/18 **and** no dimension below 2
 - **Data product** = owned dataset with a contract, tests, and lineage (vs. a raw pipeline output)
 - **OpsPulse baseline**: 4/18 — realistic starting point for most teams
 

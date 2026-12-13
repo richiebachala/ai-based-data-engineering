@@ -51,6 +51,16 @@ class AIReadinessResult:
     def max_score(self) -> int:
         return sum(d.max_score for d in self.dimensions)
 
+    @property
+    def min_dimension_score(self) -> int:
+        return min((d.score for d in self.dimensions), default=0)
+
+    @property
+    def is_ai_ready(self) -> bool:
+        # Chapter 1 rule: total >= 15 AND no dimension below 2, so a high
+        # total cannot hide a single gap (e.g. eval readiness at 0).
+        return self.total_score >= 15 and self.min_dimension_score >= 2
+
     def print_report(self) -> None:
         print(f"\nAI-Readiness Report: {self.table_fqn}")
         print(f"{'=' * 55}")
@@ -65,14 +75,20 @@ class AIReadinessResult:
             f"({self.total_score / self.max_score * 100:.0f}%)"
         )
         print()
-        if self.total_score <= 6:
+        if self.is_ai_ready:
+            print("  Status: AI-ready for most use cases")
+        elif self.total_score < 10:
             print(
-                "  Status: Foundation work required before AI participation"
+                "  Status: Not a primary input to production AI workflows"
+                " yet"
             )
-        elif self.total_score <= 12:
-            print("  Status: Targeted investments will unlock AI use cases")
+        elif self.total_score >= 15:
+            print(
+                "  Status: Total is high, but a dimension is below 2;"
+                " limit to low-stakes use"
+            )
         else:
-            print("  Status: Ready for production AI workflows")
+            print("  Status: Targeted investments will unlock AI use cases")
 
 
 def score_table(

@@ -2,34 +2,24 @@
 # Section: 2.3 Catalogs and lineage as context infrastructure
 # Book: AI-Based Data Engineering (Packt)
 #
-# Capability index (CAPABILITIES.md pattern)
-# This file is the "always in context" artifact described in Chapter 5.
-# Pin it in every agent system prompt; it is the routing table for the platform.
+# Platform context (prose, hand-maintained). Pair it with the GENERATED
+# capabilities.yml, which is the model routing index (see
+# build_capability_index.py). This file deliberately contains no model list,
+# so it cannot drift from the dbt project.
 
-# OpsPulse Platform — Capability Index
+# OpsPulse Platform — Context for AI agents
 
-This document is the first artifact an AI agent retrieves when it starts a session.
-It answers: which tool handles which task, which tables exist, and what SQL dialect to use.
+Read this together with `capabilities.yml` at the start of a session.
+It answers: which tool handles which task, and what SQL dialect to use.
+For which model answers which question, use `capabilities.yml`.
 
 ## Platform identity
 
 - **Warehouse**: Snowflake (account: `opspu`)
 - **Transformation**: dbt Core 1.8+ (targets Snowflake)
-- **Orchestration**: Apache Airflow 2.9+
+- **Orchestration**: Apache Airflow 3.2+
 - **Lineage**: OpenLineage → Marquez
 - **SQL dialect**: Snowflake SQL (NOT ANSI / PostgreSQL / MySQL)
-
-## Key tables
-
-| Table FQN | Description | Grain |
-|-----------|-------------|-------|
-| `OPSPU.RAW.OPSPU_IOT_TELEMETRY` | Raw IoT sensor events | One row per device event |
-| `OPSPU.RAW.OPSPU_SUPPORT_TICKETS` | Support ticket text | One row per ticket |
-| `OPSPU.STAGING.STG_IOT_EVENTS` | Cleaned IoT events | One row per device event |
-| `OPSPU.MARTS.FCT_ACTIVE_CUSTOMERS` | Active customer fact | One row per active customer |
-| `OPSPU.MARTS.FCT_INVENTORY_EXPOSURE` | Inventory risk exposure | One row per product × region × date |
-| `OPSPU.MARTS.FCT_DEVICE_ANOMALIES` | Anomaly events | One row per anomaly |
-| `OPSPU.MARTS.DIM_DEVICES` | Device master | One row per device |
 
 ## SQL rules (ALWAYS apply)
 

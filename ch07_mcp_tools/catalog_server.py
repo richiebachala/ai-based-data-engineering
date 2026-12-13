@@ -21,6 +21,7 @@ This server is SAFE to give to agents with broad latitude:
 from mcp.server.mcpserver import MCPServer
 import snowflake.connector
 import os
+from pathlib import Path
 from typing import Optional
 
 mcp = MCPServer(
@@ -97,18 +98,23 @@ def schema_resource(table_fqn: str) -> str:
 def capabilities_resource() -> str:
     """
     Platform capability index — the routing table for the OpsPulse platform.
-    Returns: available tables, SQL dialect rules, and active customer
-    definition.
+    Returns: the generated model index (capabilities.yml) followed by the
+    platform context (SQL dialect rules, active customer definition).
     Retrieve this resource first in every new session.
     """
-    try:
-        with open("../ch02_modern_data_platform/capability_index.md") as f:
-            return f.read()
-    except FileNotFoundError:
+    here = Path(__file__).resolve().parent
+    ch02 = here.parent / "ch02_modern_data_platform"
+    parts = []
+    for name in ("capabilities.yml", "platform_context.md"):
+        path = ch02 / name
+        if path.exists():
+            parts.append(path.read_text())
+    if not parts:
         return (
             "Capability index not found. See "
-            "ch02_modern_data_platform/capability_index.md"
+            "ch02_modern_data_platform/build_capability_index.py"
         )
+    return "\n\n".join(parts)
 
 
 # ============================================================

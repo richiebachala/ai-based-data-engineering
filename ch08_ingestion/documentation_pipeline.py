@@ -23,7 +23,7 @@ Elapsed time from staged file to documented table:
 import anthropic
 import snowflake.connector
 from openlineage.client import OpenLineageClient
-from openlineage.client.run import RunEvent, RunState, Run, Job, Dataset
+from openlineage.client.event_v2 import RunEvent, RunState, Run, Job, Dataset
 from pydantic import BaseModel, Field
 from datetime import datetime, timezone
 from typing import Optional
@@ -217,7 +217,7 @@ def run_documentation_pipeline(
         )
 
     # Step 5: Emit OpenLineage event
-    ol_client = OpenLineageClient.from_environment()
+    ol_client = OpenLineageClient()
     ol_client.emit(
         RunEvent(
             eventType=RunState.COMPLETE,

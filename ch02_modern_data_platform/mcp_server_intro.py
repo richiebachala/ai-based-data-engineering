@@ -43,7 +43,9 @@ def _get_connection():
         warehouse=os.environ.get("SNOWFLAKE_WAREHOUSE", "DEV_WH"),
         database=os.environ.get("SNOWFLAKE_DATABASE", "OPSPU"),
         schema=os.environ.get("SNOWFLAKE_SCHEMA", "MARTS"),
-        role=os.environ.get("SNOWFLAKE_ROLE", "DATA_ENGINEER"),
+        # The agent's own role (SELECT-only grants, masking applies);
+        # never a human's or an admin role.
+        role=os.environ.get("SNOWFLAKE_ROLE", "OPSPU_AGENT_READONLY"),
     )
 
 
@@ -150,21 +152,21 @@ def get_column_lineage(
 @mcp.resource("capabilities://")
 def get_capability_index() -> str:
     """
-    Return the capability index — a curated map of OpsPulse tables,
-    their descriptions, and primary use cases.
+    Return the capability index (YAML): canonical models, semantic models,
+    freshness SLAs and known data gaps, generated from the dbt manifest.
 
     Use this before selecting a table for a query. The capability
-    index tells you which table answers which type of question, so
-    you do not have to infer table purpose from column names alone.
+    index tells you which model answers which question, so you do not
+    have to infer table purpose from column names alone.
     """
     import pathlib
 
-    index_path = pathlib.Path(__file__).parent / "capability_index.md"
+    index_path = pathlib.Path(__file__).parent / "capabilities.yml"
     if index_path.exists():
         return index_path.read_text()
     return (
-        "Capability index not found. Check capability_index.md in the ch02 "
-        "folder."
+        "Capability index not found. Run build_capability_index.py "
+        "after `dbt parse`."
     )
 
 
@@ -175,6 +177,11 @@ def run_read_query(sql: str) -> dict:
 
     Only SELECT statements are accepted. DML (INSERT/UPDATE/DELETE) and
     DDL (CREATE/ALTER/DROP) are rejected. Returns up to 1,000 rows.
+
+    The real control is the connection's role (SNOWFLAKE_ROLE), which must
+    be the agent's own role with SELECT-only grants: a write then fails at
+    the warehouse even if this regex check is bypassed. The check is
+    defence in depth and a clearer error message.
 
     Chapter 7 builds the production version of this tool
     (run_snowflake_select)

@@ -39,9 +39,8 @@ uvicorn>=0.29
 apache-airflow>=3.2      # airflow.sdk exports TaskInstance from 3.2 (Ch10)
 
 # OpenLineage
-# Pin <1.0: v1.0 changed openlineage.client.run → openlineage.client.event_v2
-openlineage-python<1.0
-openlineage-airflow<1.0
+# 1.x event_v2 API (Ch2, Ch8); tested with 1.56
+openlineage-python>=1.0,<2
 
 # dbt
 # dbt v1 (Core) shown here. dbt v2 (GA Sep 2026, formerly Fusion) installs as `pip install dbt`.

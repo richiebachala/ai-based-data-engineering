@@ -3,13 +3,17 @@
 -- and Unity Catalog
 -- Book: AI-Based Data Engineering (Packt)
 --
--- NOTE: Code snippets marked with ... are illustrative stubs from the book
--- text. Complete implementations are provided where the full code is shown.
+-- Every block mirrors a listing in the chapter. Blocks 2a and 5b are Spark
+-- SQL and run in the engine that owns the externally managed table; the
+-- rest are Snowflake SQL. AT (VERSION => ...) is a Snowflake preview
+-- feature at the time of writing.
+
 
 -- ============================================================
--- 1. Snowflake-native Iceberg table governed by Horizon Catalog
---    Standard for tables consumed only through Snowflake
+-- 1. Snowflake-managed Iceberg table governed by Horizon Catalog
 -- ============================================================
+-- Snowflake-native Iceberg table governed by Horizon Catalog
+-- Standard for tables consumed only through Snowflake
 CREATE OR REPLACE ICEBERG TABLE opspu_fct_calibration (
     device_id       VARCHAR
         COMMENT 'Unique device identifier. Joins to dim_devices.',
@@ -23,59 +27,74 @@ CREATE OR REPLACE ICEBERG TABLE opspu_fct_calibration (
         COMMENT 'Timestamp when record entered the platform. Set by Snowpipe.'
 )
     EXTERNAL_VOLUME = 'opspu_s3_vol'
-    BASE_LOCATION   = 'calibration/'
-    AUTO_REFRESH    = TRUE;
+    BASE_LOCATION   = 'calibration/';
 
 
 -- ============================================================
--- 2. Cross-engine Iceberg table registered in Open Catalog
---    (Apache Polaris) — readable by Databricks, Spark, Trino
+-- 2a. Cross-engine table: created by the Spark job that owns it (Spark SQL)
 -- ============================================================
-CREATE OR REPLACE ICEBERG TABLE opspu_iot_telemetry (
-    device_id       VARCHAR
+-- Spark SQL, run by the Databricks job that owns the table.
+-- Catalog: Snowflake Open Catalog (Apache Polaris), Iceberg REST API.
+CREATE TABLE opspu.raw.opspu_iot_telemetry (
+    device_id       STRING
         COMMENT 'Unique device identifier. Joins to dim_devices.',
     event_time      TIMESTAMP_NTZ
-        COMMENT 'Event timestamp in UTC. ±30s tolerance due to device clock drift.',
-    event_type      VARCHAR
-        COMMENT 'One of: heartbeat, anomaly, threshold_breach, config_update.',
+        COMMENT 'Event timestamp in UTC. ±30s device clock drift.',
+    event_type      STRING
+        COMMENT 'heartbeat, anomaly, threshold_breach, config_update.',
     signal_value    FLOAT
         COMMENT 'Raw sensor reading. Units depend on device_class.',
-    region_code     VARCHAR
+    region_code     STRING
         COMMENT 'ISO 3166-1 alpha-2 region where device is deployed.',
     is_anomaly      BOOLEAN
-        COMMENT 'True if signal_value exceeds 2-sigma threshold for device class.',
+        COMMENT 'True if signal_value exceeds 2-sigma for device class.',
     ingested_at     TIMESTAMP_NTZ
-        COMMENT 'Timestamp when record entered the platform. Set by Snowpipe.'
-)
-    CATALOG         = 'polaris_prod'      -- Open Catalog integration name
-    EXTERNAL_VOLUME = 'opspu_s3_vol'
-    BASE_LOCATION   = 'iot_telemetry/'
-    AUTO_REFRESH    = TRUE;
+        COMMENT 'Set by the Spark Structured Streaming job at write time.'
+) USING iceberg;
 
 
 -- ============================================================
--- 3. Schema evolution: retrieve current columns for AI agent context
---    First call in the agent's tool chain before generating SQL
+-- 2b. Snowflake reference to the Open Catalog table (externally managed)
 -- ============================================================
+-- Snowflake: externally managed Iceberg table, read through Open Catalog
+CREATE OR REPLACE ICEBERG TABLE opspu_iot_telemetry
+    EXTERNAL_VOLUME    = 'opspu_s3_vol'
+    CATALOG            = 'polaris_prod'
+    CATALOG_NAMESPACE  = 'raw'
+    CATALOG_TABLE_NAME = 'opspu_iot_telemetry'
+    AUTO_REFRESH       = TRUE;
+
+
+-- ============================================================
+-- 3. Current schema for AI agent context, plus the snapshot list
+-- ============================================================
+-- Snowflake: retrieve current column schema for the Iceberg table
+-- Compare against a prior snapshot to detect schema drift.
+-- Access History and SHOW TERSE COLUMNS provide the live schema;
+-- use dbt column-level lineage or OpenLineage events for historical diffs.
 SELECT
     column_name,
     data_type,
     is_nullable,
-    comment              AS column_description
+    comment
 FROM information_schema.columns
 WHERE table_schema = 'RAW'
   AND table_name   = 'OPSPU_IOT_TELEMETRY'
 ORDER BY ordinal_position;
 
--- For snapshot-level schema history on Iceberg tables (Snowflake 2024+):
--- SELECT * FROM opspu_iot_telemetry$SNAPSHOTS
--- WHERE committed_at > DATEADD(day, -7, CURRENT_TIMESTAMP());
+-- To list the table's Iceberg snapshots (version IDs and commit times):
+-- SELECT version_id, version_created_at
+-- FROM TABLE(INFORMATION_SCHEMA.GET_TABLE_VERSIONS(
+--     'OPSPU.RAW.OPSPU_IOT_TELEMETRY'));
+-- (Spark and Trino expose the same list as the opspu_iot_telemetry
+-- $snapshots metadata table; Snowflake uses the function above.)
 
 
 -- ============================================================
--- 4. Time travel: query data as of a specific timestamp
---    Used by agents to reproduce exact operating context during debugging
+-- 4. Time travel by timestamp (debugging an agent's operating context)
 -- ============================================================
+-- Snowflake: query the IoT telemetry table as of a specific timestamp
+-- Useful for debugging: reproduce the exact data state an agent operated on
 SELECT
     device_id,
     event_time,
@@ -89,27 +108,43 @@ LIMIT 100;
 
 -- ============================================================
 -- 5. Time travel by snapshot ID (reproducible ML training datasets)
---    Snapshot IDs are stable; use them instead of wall-clock timestamps
---    when exact reproducibility matters
 -- ============================================================
 SELECT COUNT(*), AVG(signal_value)
 FROM opspu_iot_telemetry
-AT (SNAPSHOT => 4561392989987334174);
+AT (VERSION => 4561392989987334174);
 
 
 -- ============================================================
--- 6. Programmatic catalog query
---    The first tool call in an AI agent's chain: retrieve full
---    schema context before generating SQL or proposing a change
+-- 5b. Tag the training snapshot so expiry cannot delete it (Spark SQL)
 -- ============================================================
+-- Spark SQL (the engine that owns the externally managed table)
+ALTER TABLE opspu.raw.opspu_iot_telemetry
+  CREATE TAG ml_train_2025_03_01
+  AS OF VERSION 4561392989987334174
+  RETAIN 365 DAYS;
+
+
+-- ============================================================
+-- 6. Catalog query: the first call in an agent's tool chain
+-- ============================================================
+-- Snowflake: programmatic catalog query, the first call in an AI agent's
+-- tool chain. Schema, owner, and privacy classification for one table.
 SELECT
-    column_name,
-    data_type,
-    is_nullable,
-    comment              AS column_description,
-    NULL                 AS owner,
-    NULL                 AS pii_classification
-FROM information_schema.columns
-WHERE table_schema = 'MARTS'
-  AND table_name   = 'FCT_INVENTORY_EXPOSURE'
-ORDER BY ordinal_position;
+    c.column_name,
+    c.data_type,
+    c.is_nullable,
+    c.comment            AS column_description,
+    t.table_owner        AS owner,
+    tr.tag_value         AS pii_classification
+FROM information_schema.columns AS c
+JOIN information_schema.tables AS t
+  ON  t.table_schema = c.table_schema
+  AND t.table_name   = c.table_name
+LEFT JOIN TABLE(
+    information_schema.tag_references_all_columns(
+        'OPSPU.MARTS.FCT_INVENTORY_EXPOSURE', 'table')) AS tr
+  ON  tr.column_name = c.column_name
+  AND tr.tag_name    = 'PRIVACY_CATEGORY'
+WHERE c.table_schema = 'MARTS'
+  AND c.table_name   = 'FCT_INVENTORY_EXPOSURE'
+ORDER BY c.ordinal_position;
