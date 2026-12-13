@@ -1,9 +1,18 @@
 sources:
   - name: raw
-    schema: raw
+    # Drills point this at a scratch namespace: --vars '{raw_schema: x}'
+    schema: "{{ var('raw_schema', 'raw') }}"
     tables:
       - name: erp_customers
       - name: erp_orders
+        columns:
+          - name: status
+            # data_tests: needs dbt 1.8+; arguments: nesting needs 1.10.5+
+            data_tests:
+              - accepted_values:
+                  name: source_accepted_values_raw_erp_orders_status
+                  arguments:
+                    values: [PAID, REFUNDED, CANCELLED, PENDING, SHIPPED]
       - name: crm_accounts
       - name: iot_devices
       - name: iot_telemetry

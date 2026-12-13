@@ -93,3 +93,25 @@ regardless of when you run it.
 > Chapter 1 divergence and the IoT quirk. The `fct_inventory_exposure` and
 > `fct_device_reliability` facts, and richer CRM activity, will be fleshed out as
 > the per-chapter examples are wired to the dataset (see WS2 in the launch plan).
+
+## Incident drills
+
+`opspulse_drills.py` holds four deterministic failures. `--inject` loads
+the clean data, applies the drills in order and writes
+`setup/generated/drills/<name>.json`: what changed, the question truths
+before and after (computed by `scoreboard/truths_v2.py`), the dbt nodes
+expected to fail, and a fix hint. `--reset` reloads clean data and
+re-verifies it.
+
+```bash
+python setup/opspulse_generator.py --target iceberg \
+    --namespace raw_drill --inject late_partition --dbt-check
+python setup/opspulse_generator.py --target iceberg \
+    --namespace raw_drill --reset
+python setup/opspulse_generator.py --namespace raw_drill --drop-namespace
+```
+
+Use a scratch `--namespace`; the default `raw` is what the platform reads.
+`--dbt-check` runs dbt against it with `--vars '{raw_schema: raw_drill,
+schema_suffix: _raw_drill}'`. Without `--target iceberg` the drills still
+run and assert, but the manifest has no truth changes.
