@@ -305,6 +305,7 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
     ]
     trajectory, usage = [], {"prompt": 0, "completion": 0}
     start, nudges = time.monotonic(), 0
+    nudged = []  # what the model said on turns with no tool call
     for _ in range(MAX_TURNS):
         if time.monotonic() - start > EPISODE_BUDGET:
             break
@@ -322,6 +323,10 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
         messages.append(assistant)
         if not msg.tool_calls:
             nudges += 1
+            extra = msg.model_extra or {}
+            nudged.append({"content": (msg.content or "")[:1000],
+                           "reasoning": str(extra.get("reasoning")
+                                            or "")[:1000]})
             messages.append({"role": "user", "content":
                              "Call submit_answer with your final answer."})
             continue
@@ -336,6 +341,7 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
                     trajectory.append({"tool": name, "args": args})
                     return {"answer": args, "trajectory": trajectory,
                             "usage": usage, "nudges": nudges,
+                            "nudged": nudged,
                             "seconds": time.monotonic() - start}
                 if name not in {t["function"]["name"] for t in cfg["tools"]}:
                     result = f"ERROR: no tool named {name}"
@@ -353,7 +359,8 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
                              "content": result})
     over = time.monotonic() - start > EPISODE_BUDGET
     return {"answer": None, "trajectory": trajectory, "usage": usage,
-            "nudges": nudges, "seconds": time.monotonic() - start,
+            "nudges": nudges, "nudged": nudged,
+            "seconds": time.monotonic() - start,
             "stopped": "budget" if over else "max_turns"}
 
 
