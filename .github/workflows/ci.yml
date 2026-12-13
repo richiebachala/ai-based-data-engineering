@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "17 3 * * *"   # nightly, 03:17 UTC
 
 jobs:
   syntax-check:
@@ -80,3 +82,48 @@ jobs:
         run: |
           python generate_ch3457_notebooks.py
           git diff --exit-code -- '*.ipynb'
+
+  scoreboard-offline:
+    name: Scoreboard (no model needed)
+    runs-on: ubuntu-latest
+    # Nightly as well as on push: catches dependency drift in the harness.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install harness dependencies
+        run: pip install --quiet pyyaml openai trino pyflakes
+
+      - name: Syntax and pyflakes
+        run: |
+          python -m compileall -q scoreboard
+          python -m pyflakes scoreboard
+
+      - name: Unit tests (grading, report, render)
+        run: python -m unittest discover -s scoreboard/tests -t .
+
+      - name: Render the example
+        run: |
+          python -m scoreboard.render scoreboard/examples/sample.md \
+            --results scoreboard/examples/sample_results.json \
+            | diff - scoreboard/examples/sample.rendered.md
+
+  # Disabled: needs the compose stack and a local model, so it can only run
+  # on a self-hosted runner (24 GB machine with `core` + `pipelines` up and
+  # Ollama serving gemma4:12b). To enable: register a runner labelled
+  # `opspulse-scoreboard`, then change `if: false` to `if: true`.
+  scoreboard-smoke:
+    name: Scoreboard smoke (self-hosted, disabled)
+    if: false
+    runs-on: [self-hosted, opspulse-scoreboard]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: make scoreboard-smoke PY=.venv/bin/python
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scoreboard-smoke
+          path: scoreboard/results/scoreboard_smoke-*.json

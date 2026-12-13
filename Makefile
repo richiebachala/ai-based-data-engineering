@@ -1,0 +1,39 @@
+# OpsPulse Golden Questions scoreboard. See scoreboard/run.py.
+#   make scoreboard           full run (resumes), then report
+#   make scoreboard-smoke     2 questions, 1 run, 1 model, both arms
+#   make scoreboard-report    JSON + table from existing results, no model
+#   make scoreboard-test      offline unit tests
+# Override on the command line, e.g.
+#   make scoreboard MODELS="gemma4:12b gpt-oss:20b" BASE_URL=http://host/v1
+
+PY        ?= .venv/bin/python
+MODELS    ?= gemma4:12b
+ARMS      ?= baseline semantic
+RUNS      ?= 3
+BASE_URL  ?= http://localhost:11434/v1
+QUESTIONS ?= scoreboard/pilot/questions_business.yaml
+DATE      := $(shell date +%Y-%m-%d)
+TAG       ?= $(DATE)
+SMOKE_IDS ?= v01 v06
+
+export SB_BASE_URL := $(BASE_URL)
+
+.PHONY: scoreboard scoreboard-smoke scoreboard-report scoreboard-test
+
+scoreboard:
+	"$(PY)" -u -m scoreboard.run --models $(MODELS) --arms $(ARMS) \
+	  --runs $(RUNS) --questions $(QUESTIONS) --tag $(TAG)
+	$(MAKE) scoreboard-report TAG=$(TAG)
+
+scoreboard-smoke:
+	"$(PY)" -u -m scoreboard.run --models $(firstword $(MODELS)) \
+	  --arms $(ARMS) --runs 1 --questions $(QUESTIONS) \
+	  --only $(SMOKE_IDS) --tag smoke-$(DATE)
+	$(MAKE) scoreboard-report TAG=smoke-$(DATE)
+
+scoreboard-report:
+	"$(PY)" -m scoreboard.report --questions $(QUESTIONS) \
+	  --episodes scoreboard/results/episodes_$(TAG).jsonl
+
+scoreboard-test:
+	"$(PY)" -m unittest discover -s scoreboard/tests -t .

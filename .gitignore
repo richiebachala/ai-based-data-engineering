@@ -66,3 +66,5 @@ platform/.local/
 .venv-dbt/
 .user.yml
 scoreboard/results/*.log
+scoreboard/results/episodes_*.jsonl
+scoreboard/results/scoreboard_smoke-*.json
