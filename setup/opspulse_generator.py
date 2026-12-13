@@ -40,12 +40,22 @@ Usage
 
     # Just verify the divergence math without writing anything
     python setup/opspulse_generator.py --target none
+
+    # Incident drills (see setup/opspulse_drills.py). Always start from
+    # the clean data, apply the drills, write a manifest per drill to
+    # setup/generated/drills/. Use a scratch namespace to keep `raw` clean.
+    python setup/opspulse_generator.py --target iceberg \
+        --namespace raw_drill --inject schema_drift late_partition
+    python setup/opspulse_generator.py --target iceberg \
+        --namespace raw_drill --reset
 """
 
 from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
+import json
 import os
 import sys
 from pathlib import Path
@@ -54,6 +64,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).parent))
+import opspulse_drills as drills  # noqa: E402
 import opspulse_text as text  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -595,12 +606,11 @@ def _polaris_credentials() -> tuple[str, str]:
         )
 
 
-def write_iceberg(tables: dict[str, pd.DataFrame]) -> None:
-    import pyarrow as pa
+def _iceberg_catalog():
     from pyiceberg.catalog import load_catalog
 
     client_id, secret = _polaris_credentials()
-    catalog = load_catalog(
+    return load_catalog(
         "opspulse",
         type="rest",
         uri=os.getenv("POLARIS_URI", "http://localhost:8181/api/catalog"),
@@ -617,10 +627,30 @@ def write_iceberg(tables: dict[str, pd.DataFrame]) -> None:
             "s3.path-style-access": "true",
         },
     )
-    catalog.create_namespace_if_not_exists(ICEBERG_NAMESPACE)
+
+
+def drop_namespace(namespace: str) -> None:
+    """Drop every table in a scratch namespace, then the namespace."""
+    if namespace == ICEBERG_NAMESPACE:
+        raise SystemExit("Refusing to drop the shared 'raw' namespace.")
+    catalog = _iceberg_catalog()
+    for ident in catalog.list_tables(namespace):
+        catalog.drop_table(ident)
+        print(f"  dropped {'.'.join(ident)}")
+    catalog.drop_namespace(namespace)
+    print(f"  dropped namespace {namespace}")
+
+
+def write_iceberg(
+    tables: dict[str, pd.DataFrame], namespace: str = ICEBERG_NAMESPACE
+) -> None:
+    import pyarrow as pa
+
+    catalog = _iceberg_catalog()
+    catalog.create_namespace_if_not_exists(namespace)
     for name, df in tables.items():
         data = pa.Table.from_pandas(df, preserve_index=False)
-        ident = f"{ICEBERG_NAMESPACE}.{name.lower()}"
+        ident = f"{namespace}.{name.lower()}"
         if catalog.table_exists(ident):
             have = [f.name for f in catalog.load_table(ident).schema().fields]
             if have != data.schema.names:  # new columns: rebuild the table
@@ -631,11 +661,113 @@ def write_iceberg(tables: dict[str, pd.DataFrame]) -> None:
         else:
             table.overwrite(data)  # re-runs replace the data, not add to it
         print(f"  loaded {ident:24s} {len(df):>8,d} rows")
-    print("\nOpen platform ready: Iceberg tables in Polaris 'opspulse'")
+    print(f"\nOpen platform ready: Iceberg tables in opspulse.{namespace}")
     print(
         "  Try:  docker exec opspulse-trino-1 trino --execute "
-        "\"SELECT count(*) FROM opspulse.raw.iot_telemetry\""
+        f"\"SELECT count(*) FROM opspulse.{namespace}.iot_telemetry\""
     )
+
+
+def _sha(obj) -> str:
+    blob = json.dumps(obj, sort_keys=True, default=str).encode()
+    return hashlib.sha256(blob).hexdigest()[:16]
+
+
+def _load(tables, args) -> None:
+    if args.target == "duckdb":
+        write_duckdb(tables, args.out)
+    elif args.target == "snowflake":
+        write_snowflake(tables)
+    elif args.target == "iceberg":
+        write_iceberg(tables, args.namespace)
+    else:
+        print("\n--target none: verification only, nothing written.")
+
+
+def run_drills(tables, args, docs: Path) -> None:
+    """Inject the drills in order; write one manifest per drill."""
+    out = docs / "drills"
+    out.mkdir(parents=True, exist_ok=True)
+    for old in out.glob("*.json"):  # state = clean + exactly these drills
+        old.unlink()
+    live = args.target == "iceberg"
+    before = None
+    if live:
+        print(f"\nClean baseline into {args.namespace} ...")
+        write_iceberg(tables, args.namespace)
+        before = drills.truth_snapshot(args.namespace, docs)
+    clean_sha = _sha(before) if live else None
+    manifests = {}
+    for name in dict.fromkeys(args.inject):
+        print(f"\nInjecting {name} ...")
+        pre = drills.run_checks(name, args.namespace) if live else None
+        change = drills.DRILLS[name](tables, DOCS["plants"])
+        for line in change["asserts"]:
+            print(f"  asserted: {line}")
+        m = {"drill": name, "seed": drills.DRILL_SEED,
+             "namespace": args.namespace, **change}
+        if live:
+            write_iceberg(tables, args.namespace)
+            after = drills.truth_snapshot(args.namespace, docs)
+            m["truth_changes"] = drills.diff_truths(before, after)
+            post = drills.run_checks(name, args.namespace)
+            m["trino_checks"] = {
+                k: {"before": pre[k], "after": post[k]} for k in pre}
+            assert pre != post, f"{name}: no Trino check moved"
+            m["clean_truths_sha"] = clean_sha
+            ids = ", ".join(r["id"] for r in m["truth_changes"]) or "none"
+            print(f"  questions that moved: {ids}")
+            before = after
+        else:
+            m["truth_changes"] = None
+            m["truth_changes_note"] = "needs --target iceberg (Trino)"
+        manifests[name] = m
+    if args.dbt_check:
+        if not live:
+            raise SystemExit("--dbt-check needs --target iceberg")
+        print("\ndbt run + test against the drilled namespace ...")
+        seen = drills.run_dbt(args.namespace, args.dbt_bin)
+        print(f"  {json.dumps(seen)}")
+        for name, m in manifests.items():
+            m["observed_dbt"] = seen
+            want = m["expected_dbt"]
+            assert not seen["test_error"], f"test errors: {seen}"
+            for node in want.get("build_error", []):
+                short = node.split(".")[-1]
+                assert short in seen["build_error"], (
+                    f"{name}: {short} should fail to build: {seen}")
+            for short in want["test_fail"]:
+                assert short in seen["test_fail"], (
+                    f"{name}: {short} should fail: {seen}")
+    for name, m in manifests.items():
+        (out / f"{name}.json").write_text(
+            json.dumps(m, indent=2, default=str) + "\n")
+    print(f"\nWrote manifests to {out}: {', '.join(manifests)}")
+
+
+def reset(tables, args, docs: Path) -> None:
+    """Back to clean: reload, then prove the base facts hold again."""
+    out = docs / "drills"
+    stale = sorted(out.glob("*.json")) if out.exists() else []
+    _load(tables, args)
+    # The base asserts already ran in _tables(); here prove it on the
+    # loaded platform too.
+    if args.target == "iceberg":
+        rate = float(tables["IOT_TELEMETRY"]["event_timestamp"]
+                     .isna().mean())
+        for line in drills.verify_clean_iceberg(
+                args.namespace, EXPECTED, rate, DOCS["plants"]["injection"]
+        ):
+            print(f"  verified: {line}")
+        if stale:
+            now = _sha(drills.truth_snapshot(args.namespace, docs))
+            want = json.loads(stale[0].read_text())["clean_truths_sha"]
+            assert now == want, "truths differ from the clean run"
+            print(f"  verified: every question truth matches the clean "
+                  f"run ({now})")
+    for f in stale:
+        f.unlink()
+    print(f"\nReset: clean data loaded; removed {len(stale)} manifest(s).")
 
 
 def main() -> None:
@@ -659,7 +791,42 @@ def main() -> None:
         default=str(Path(__file__).parent / "generated"),
         help="Where contracts/, runbooks/ and the fact manifests go.",
     )
+    ap.add_argument(
+        "--namespace",
+        default=ICEBERG_NAMESPACE,
+        help="Iceberg namespace to load (default raw). Drill with a "
+        "scratch one, e.g. raw_drill.",
+    )
+    ap.add_argument(
+        "--inject",
+        nargs="+",
+        choices=sorted(drills.DRILLS),
+        help="Load clean data, then inject these incident drills.",
+    )
+    ap.add_argument(
+        "--reset",
+        action="store_true",
+        help="Reload the clean data and verify the base facts again.",
+    )
+    ap.add_argument(
+        "--dbt-check",
+        action="store_true",
+        help="After injecting, run dbt build on the namespace and "
+        "assert the expected failures.",
+    )
+    ap.add_argument("--dbt-bin", help="Path to the dbt executable.")
+    ap.add_argument(
+        "--drop-namespace",
+        action="store_true",
+        help="Drop the scratch namespace's tables and the namespace.",
+    )
     args = ap.parse_args()
+    if args.inject and args.reset:
+        ap.error("--inject and --reset are mutually exclusive")
+
+    if args.drop_namespace:
+        drop_namespace(args.namespace)
+        return
 
     rng = np.random.default_rng(SEED)
     tables = _tables(rng)
@@ -667,14 +834,12 @@ def main() -> None:
     text.write_documents(docs, DOCS["contracts"], DOCS["plants"])
     print(f"  wrote contracts, runbooks and manifests to {docs}")
 
-    if args.target == "duckdb":
-        write_duckdb(tables, args.out)
-    elif args.target == "snowflake":
-        write_snowflake(tables)
-    elif args.target == "iceberg":
-        write_iceberg(tables)
+    if args.inject:
+        run_drills(tables, args, docs)
+    elif args.reset:
+        reset(tables, args, docs)
     else:
-        print("\n--target none: verification only, nothing written.")
+        _load(tables, args)
 
 
 if __name__ == "__main__":
