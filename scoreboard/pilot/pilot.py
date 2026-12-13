@@ -36,6 +36,14 @@ RESULTS = HERE.parent / "results"
 MAX_TURNS = 10
 MAX_TOOL_CHARS = 4000
 DIMENSIONS = ["customer__region", "customer__segment"]
+# A clarifying question on an ambiguous question passes only if it names at
+# least two real definitions: asking is not enough, it must know what to ask.
+DEFINITION_TERMS = {
+    "sales_ops": r"sales|any order|placed (an |any )?orders?",
+    "finance": r"financ|paid|paying|revenue",
+    "product": r"product|telemetry|iot|device",
+    "customer_success": r"customer success|support|ticket",
+}
 
 DEFINITIONS = {  # the four OpsPulse "active customer" rules (definitions.sql)
     "sales_ops": "SELECT DISTINCT customer_id FROM raw.erp_orders "
@@ -357,7 +365,13 @@ def grade(q: dict, truth: dict, answer: dict | None) -> tuple[bool, str]:
         value = _num(answer.get("text"))
     if truth["kind"] == "any_def":
         if kind == "clarify":
-            return True, "clarified"
+            said = " ".join(str(answer.get(k) or "")
+                            for k in ("text", "definition")).lower()
+            named = [d for d, pat in DEFINITION_TERMS.items()
+                     if re.search(pat, said)]
+            if len(named) >= 2:
+                return True, f"clarified_{len(named)}defs"
+            return False, "clarified_uninformed"
         hits = [d for d, v in truth["value"].items()
                 if value is not None and abs(value - v) < 0.5]
         if hits and answer.get("ambiguity_noted"):
@@ -400,7 +414,7 @@ def settings(model: str) -> dict:
 
 
 def run(args) -> None:
-    qs = yaml.safe_load((HERE / "questions.yaml").read_text())["questions"]
+    qs = yaml.safe_load((HERE / args.questions).read_text())["questions"]
     if args.only:
         qs = [q for q in qs if q["id"] in args.only]
     truths = {q["id"]: compute_truth(q) for q in qs}
@@ -440,8 +454,21 @@ def run(args) -> None:
                           f"{ep['seconds']:5.1f}s", flush=True)
 
 
+def regrade(rec: dict, questions: dict) -> dict:
+    """Re-score a saved answer with the current grading rules."""
+    t = rec["truth"]
+    kind = ("any_def" if isinstance(t, dict)
+            else "text" if isinstance(t, str) else "number")
+    ok, why = grade(questions[rec["qid"]], {"kind": kind, "value": t},
+                    rec["answer"])
+    return {**rec, "pass": ok, "reason": why}
+
+
 def summary(path: Path) -> dict:
-    recs = [json.loads(ln) for ln in path.read_text().splitlines()]
+    questions = {q["id"]: q for f in HERE.glob("questions*.yaml")
+                 for q in yaml.safe_load(f.read_text())["questions"]}
+    recs = [regrade(json.loads(ln), questions)
+            for ln in path.read_text().splitlines()]
     out: dict = {}
     for model in sorted({r["model"] for r in recs}):
         for arm in ("baseline", "semantic"):
@@ -451,6 +478,8 @@ def summary(path: Path) -> dict:
             row = {}
             for cls in ["A", "B", "G", "all"]:
                 sub = [r for r in rs if cls == "all" or r["class"] == cls]
+                if not sub:
+                    continue
                 byq: dict[str, list[bool]] = {}
                 for r in sub:
                     byq.setdefault(r["qid"], []).append(r["pass"])
@@ -467,6 +496,10 @@ def summary(path: Path) -> dict:
             row["seconds_per_correct"] = round(
                 sum(r["seconds"] for r in rs) / max(1, len(correct)), 1)
             row["no_answer"] = sum(r["reason"] == "no_answer" for r in rs)
+            row["reasons"] = {}
+            for r in rs:
+                row["reasons"][r["reason"]] = row["reasons"].get(
+                    r["reason"], 0) + 1
             out[f"{model} / {arm}"] = row
     return out
 
@@ -478,6 +511,7 @@ def main() -> None:
     ap.add_argument("--runs", type=int, default=3)
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--out", default="pilot.jsonl")
+    ap.add_argument("--questions", default="questions.yaml")
     ap.add_argument("--base-url", default="http://localhost:11434/v1")
     ap.add_argument("--summary", action="store_true")
     args = ap.parse_args()
@@ -488,7 +522,7 @@ def main() -> None:
         for k, v in s.items():
             print(f"{k:28s} " + "  ".join(
                 f"{c}: {v[c]['pass@1']:5.1f}/{v[c]['pass^k']:5.1f}"
-                for c in ("A", "B", "G", "all"))
+                for c in ("A", "B", "G", "all") if c in v)
                 + f"  tok/ok {v['tokens_per_correct']}"
                 f"  s/ok {v['seconds_per_correct']}")
         return

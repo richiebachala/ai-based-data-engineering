@@ -1,0 +1,48 @@
+# Phase 0 pilot, set 2: business wording. The rule is NOT spelled out.
+#   v01-v05  name a team's definition (only the semantic layer knows it)
+#   v06-v10  business vocabulary the agent must map to the schema
+# Today is 2026-06-30, so "this quarter" starts 2026-04-01 and "this
+# month" starts 2026-06-01, matching the metric windows. ("Last quarter"
+# would be Q1 and "last 30 days" starts 2026-05-31, so neither is used.)
+
+questions:
+  - id: v01
+    class: A
+    question: How many active customers in EMEA does finance count this quarter?
+    truth: {def: finance, where: "c.region = 'EMEA'"}
+  - id: v02
+    class: A
+    question: Using customer success's definition, how many active customers are in APAC?
+    truth: {def: customer_success, where: "c.region = 'APAC'"}
+  - id: v03
+    class: A
+    question: How many active SMB customers does product analytics report?
+    truth: {def: product, where: "c.segment = 'SMB'"}
+  - id: v04
+    class: A
+    question: What is sales ops' active customer count for LATAM?
+    truth: {def: sales_ops, where: "c.region = 'LATAM'"}
+  - id: v05
+    class: A
+    question: By finance's definition, how many Enterprise customers are active?
+    truth: {def: finance, where: "c.segment = 'Enterprise'"}
+  - id: v06
+    class: A
+    question: How many paying customers did we have this quarter?
+    truth: {def: finance}
+  - id: v07
+    class: A
+    question: How many customers placed an order with us this quarter?
+    truth: {def: sales_ops}
+  - id: v08
+    class: A
+    question: How many customers have devices that reported in this month?
+    truth: {def: product}
+  - id: v09
+    class: A
+    question: How many customers contacted support this month?
+    truth: {def: customer_success}
+  - id: v10
+    class: A
+    question: Which region had the most paying customers this quarter? Answer with the region code.
+    truth: {def: finance, argmax: c.region}
