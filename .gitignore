@@ -67,3 +67,5 @@ platform/.local/
 .user.yml
 scoreboard/results/*.log
 setup/generated/
+scoreboard/results/episodes_*.jsonl
+scoreboard/results/scoreboard_smoke-*.json

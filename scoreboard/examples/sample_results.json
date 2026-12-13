@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "date": "2026-12-13",
+  "questions": "questions_business.yaml",
+  "episodes": "episodes_example.jsonl",
+  "settings": {"runs": 3, "arms": ["baseline", "semantic"], "caps": {}},
+  "models": {
+    "gemma4:12b": {
+      "settings": {"model": "gemma4:12b"},
+      "arms": {
+        "baseline": {"classes": {
+          "A": {"n": 30, "pass1": 20.0, "pass3": 10.0},
+          "all": {"n": 60, "pass1": 31.7}}},
+        "semantic": {"classes": {
+          "A": {"n": 30, "pass1": 66.7, "pass3": 50.0},
+          "all": {"n": 60, "pass1": 58.3, "tokens_per_correct": 18432,
+                  "seconds_per_correct": 41.2,
+                  "refusal_share_of_losses": 24.0}}}}}}}
