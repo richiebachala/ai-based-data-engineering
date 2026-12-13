@@ -95,6 +95,7 @@ services:
     volumes:
       - ./polaris/setup.sh:/setup.sh:ro
       - trino-catalog:/out
+      - ./.local:/host  # pipeline credentials for host clients (gitignored)
     entrypoint: ["/bin/sh", "/setup.sh"]
 
   trino:

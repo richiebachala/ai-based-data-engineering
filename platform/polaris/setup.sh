@@ -22,17 +22,21 @@ call() {  # call METHOD PATH [JSON] -> prints body; tolerates 409 Conflict
 }
 
 call POST /catalogs '{"catalog": {"name": "'$CATALOG'", "type": "INTERNAL",
-  "properties": {"default-base-location": "s3://opspulse-lake"},
+  "properties": {"default-base-location": "s3://opspulse-lake",
+    "polaris.config.drop-with-purge.enabled": "true"},
   "storageConfigInfo": {"storageType": "S3",
     "allowedLocations": ["s3://opspulse-lake"],
     "endpoint": "http://localhost:19000",
     "endpointInternal": "http://rustfs:9000",
     "pathStyleAccess": true, "region": "us-west-2"}}}' >/dev/null
+# Trino's DROP TABLE purges data files, and dbt-trino drops tables on
+# every rebuild; Polaris refuses purges unless the catalog allows them.
 
 # Keep existing credentials: a running Trino holds them. Only (re)create
 # the principal when no catalog file has been written yet.
 if [ -f /out/opspulse.properties ] && [ "$(curl -s -o /dev/null -w '%{http_code}' \
      "$API/management/v1/principals/$PRINCIPAL" -H "Authorization: Bearer $TOKEN")" = 200 ]; then
+  cp /out/polaris_pipeline.env /host/
   echo "Polaris catalog '$CATALOG' ready; existing credentials kept."
   exit 0
 fi
@@ -70,7 +74,9 @@ s3.aws-secret-key=opspulse_pass
 s3.region=us-west-2
 s3.path-style-access=true
 EOF
-# Host-side clients (PyIceberg, DuckDB) read the same credentials.
+# Host-side clients (PyIceberg, DuckDB) read the same credentials from
+# platform/.local/polaris_pipeline.env.
 printf 'POLARIS_CLIENT_ID=%s\nPOLARIS_CLIENT_SECRET=%s\n' "$ID" "$SECRET" \
   > /out/polaris_pipeline.env
+cp /out/polaris_pipeline.env /host/
 echo "Polaris catalog '$CATALOG' ready; Trino catalog file written."

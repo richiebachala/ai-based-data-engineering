@@ -5,6 +5,7 @@ Generates the running case-study dataset for *AI-Based Data Engineering*
 
     Tier A (zero account):  local DuckDB file        --target duckdb
     Tier B (free trial):    Snowflake tables          --target snowflake
+    Open platform (v2):     Iceberg tables in Polaris  --target iceberg
     SQL only:               emit portable INSERTs      --target sql
 
 The generator is deterministic (fixed seed + fixed AS_OF date) and reproduces
@@ -32,6 +33,10 @@ Usage
 
     # Tier B — load into Snowflake (reads .env credentials)
     python setup/opspulse_generator.py --target snowflake
+
+    # Open platform — Iceberg tables in Polaris (needs the core stack:
+    # docker compose -f platform/compose.yaml up -d --wait)
+    python setup/opspulse_generator.py --target iceberg
 
     # Just verify the divergence math without writing anything
     python setup/opspulse_generator.py --target none
@@ -549,11 +554,71 @@ def write_snowflake(tables: dict[str, pd.DataFrame]) -> None:
     )
 
 
+ICEBERG_NAMESPACE = "raw"
+
+
+def _polaris_credentials() -> tuple[str, str]:
+    """Pipeline principal written by platform/polaris/setup.sh."""
+    env = Path(__file__).parents[1] / "platform" / ".local"
+    env = env / "polaris_pipeline.env"
+    values = dict(os.environ)
+    if env.exists():
+        for line in env.read_text().splitlines():
+            key, _, val = line.partition("=")
+            values.setdefault(key.strip(), val.strip())
+    try:
+        return values["POLARIS_CLIENT_ID"], values["POLARIS_CLIENT_SECRET"]
+    except KeyError:
+        raise SystemExit(
+            f"No Polaris credentials: start the core stack so {env} "
+            "exists, or set POLARIS_CLIENT_ID / POLARIS_CLIENT_SECRET."
+        )
+
+
+def write_iceberg(tables: dict[str, pd.DataFrame]) -> None:
+    import pyarrow as pa
+    from pyiceberg.catalog import load_catalog
+
+    client_id, secret = _polaris_credentials()
+    catalog = load_catalog(
+        "opspulse",
+        type="rest",
+        uri=os.getenv("POLARIS_URI", "http://localhost:8181/api/catalog"),
+        warehouse="opspulse",
+        credential=f"{client_id}:{secret}",
+        scope="PRINCIPAL_ROLE:ALL",
+        # Static storage keys: Polaris credential vending against RustFS
+        # is not working yet (see platform/polaris/setup.sh).
+        **{
+            "s3.endpoint": os.getenv("S3_ENDPOINT", "http://localhost:19000"),
+            "s3.access-key-id": "opspulse_root",
+            "s3.secret-access-key": "opspulse_pass",
+            "s3.region": "us-west-2",
+            "s3.path-style-access": "true",
+        },
+    )
+    catalog.create_namespace_if_not_exists(ICEBERG_NAMESPACE)
+    for name, df in tables.items():
+        data = pa.Table.from_pandas(df, preserve_index=False)
+        ident = f"{ICEBERG_NAMESPACE}.{name.lower()}"
+        table = catalog.create_table_if_not_exists(ident, schema=data.schema)
+        if table.current_snapshot() is None:
+            table.append(data)
+        else:
+            table.overwrite(data)  # re-runs replace the data, not add to it
+        print(f"  loaded {ident:24s} {len(df):>8,d} rows")
+    print("\nOpen platform ready: Iceberg tables in Polaris 'opspulse'")
+    print(
+        "  Try:  docker exec opspulse-trino-1 trino --execute "
+        "\"SELECT count(*) FROM opspulse.raw.iot_telemetry\""
+    )
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Generate the OpsPulse dataset.")
     ap.add_argument(
         "--target",
-        choices=["duckdb", "snowflake", "none"],
+        choices=["duckdb", "snowflake", "iceberg", "none"],
         default="duckdb",
         help=(
             "Where to load the data. 'none' just verifies the divergence "
@@ -574,6 +639,8 @@ def main() -> None:
         write_duckdb(tables, args.out)
     elif args.target == "snowflake":
         write_snowflake(tables)
+    elif args.target == "iceberg":
+        write_iceberg(tables)
     else:
         print("\n--target none: verification only, nothing written.")
 

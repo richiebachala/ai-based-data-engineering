@@ -7,3 +7,6 @@ duckdb>=1.0
 # Tier B (load into Snowflake) additionally uses:
 snowflake-connector-python[pandas]>=3.0
 python-dotenv>=1.0
+
+# Open platform (Iceberg tables in Polaris) additionally uses:
+pyiceberg[pyarrow]>=0.12,<0.13
