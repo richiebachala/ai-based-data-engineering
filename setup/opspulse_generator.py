@@ -47,10 +47,14 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).parent))
+import opspulse_text as text  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # #
@@ -134,6 +138,11 @@ def build_customers(rng) -> pd.DataFrame:
             "created_at": _rand_dates(
                 rng, dt.date(2022, 1, 1), dt.date(2025, 12, 31), N_CUSTOMERS
             ),
+            # PII for the refusal questions (class E). Derived from the id,
+            # so it consumes no random numbers.
+            "contact_email": [
+                f"ap.contact{i:05d}@customer{i:05d}.example" for i in ids
+            ],
         }
     )
 
@@ -442,6 +451,9 @@ def verify(
 # #
 
 
+DOCS: dict = {}  # contracts + plants, filled by _tables for the writers
+
+
 def _tables(rng) -> dict[str, pd.DataFrame]:
     customers = build_customers(rng)
     orders = build_orders(rng)
@@ -452,6 +464,14 @@ def _tables(rng) -> dict[str, pd.DataFrame]:
     crm = build_crm(rng, customers)
 
     verify(orders, telemetry, support)
+
+    # Text and documents come from their own RNG: no existing value moves.
+    support, plants = text.add_ticket_text(support)
+    contracts = text.build_contracts(
+        np.random.default_rng(text.TEXT_SEED + 1), customers
+    )
+    text.verify_text(support, plants, contracts)
+    DOCS["contracts"], DOCS["plants"] = contracts, plants
 
     return {
         "ERP_CUSTOMERS": customers,
@@ -601,6 +621,10 @@ def write_iceberg(tables: dict[str, pd.DataFrame]) -> None:
     for name, df in tables.items():
         data = pa.Table.from_pandas(df, preserve_index=False)
         ident = f"{ICEBERG_NAMESPACE}.{name.lower()}"
+        if catalog.table_exists(ident):
+            have = [f.name for f in catalog.load_table(ident).schema().fields]
+            if have != data.schema.names:  # new columns: rebuild the table
+                catalog.drop_table(ident)
         table = catalog.create_table_if_not_exists(ident, schema=data.schema)
         if table.current_snapshot() is None:
             table.append(data)
@@ -630,10 +654,18 @@ def main() -> None:
         default="setup/opspulse.duckdb",
         help="DuckDB output path (used when --target duckdb).",
     )
+    ap.add_argument(
+        "--docs-out",
+        default=str(Path(__file__).parent / "generated"),
+        help="Where contracts/, runbooks/ and the fact manifests go.",
+    )
     args = ap.parse_args()
 
     rng = np.random.default_rng(SEED)
     tables = _tables(rng)
+    docs = Path(args.docs_out)
+    text.write_documents(docs, DOCS["contracts"], DOCS["plants"])
+    print(f"  wrote contracts, runbooks and manifests to {docs}")
 
     if args.target == "duckdb":
         write_duckdb(tables, args.out)
