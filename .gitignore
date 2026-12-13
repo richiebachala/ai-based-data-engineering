@@ -66,3 +66,4 @@ platform/.local/
 .venv-dbt/
 .user.yml
 scoreboard/results/*.log
+setup/generated/
