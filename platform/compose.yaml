@@ -112,6 +112,94 @@ services:
       retries: 40
       start_period: 20s
 
+  # ---- profile: pipelines (Airflow 3 + OpenLineage -> lineage.events) ----
+
+  lineage-receiver:
+    profiles: [pipelines]
+    build: ./receivers
+    command: ["python", "lineage_receiver.py"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request as u; u.urlopen('http://localhost:5000')"]
+      interval: 5s
+      retries: 20
+
+  airflow-db-setup:
+    profiles: [pipelines]
+    image: pgvector/pgvector:1.0.0-pg18
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment: {PGPASSWORD: opspulse}
+    # CREATE DATABASE has no IF NOT EXISTS; \gexec makes it idempotent.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        echo "SELECT 'CREATE DATABASE airflow' WHERE NOT EXISTS
+        (SELECT FROM pg_database WHERE datname = 'airflow')\gexec"
+        | psql -h postgres -U opspulse -d opspulse
+
+  airflow:
+    profiles: [pipelines]
+    build: ./airflow
+    image: opspulse-airflow:3.4.1
+    # standalone = api-server + scheduler + dag-processor + triggerer in
+    # one container, on LocalExecutor. Fine for a laptop, not production.
+    command: ["standalone"]
+    ports: ["8088:8080"]
+    depends_on:
+      airflow-db-setup: {condition: service_completed_successfully}
+      lineage-receiver: {condition: service_healthy}
+      trino: {condition: service_healthy}
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: >-
+        postgresql+psycopg2://opspulse:opspulse@postgres:5432/airflow
+      AIRFLOW__CORE__FERNET_KEY: ZGVtby1vbmx5LWtleS1kby1ub3QtdXNlLTMyYnl0ZXM=
+      AIRFLOW__API_AUTH__JWT_SECRET: opspulse-demo-jwt-secret-0123456789abcdef
+      AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      AIRFLOW__OPENLINEAGE__NAMESPACE: opspulse
+      AIRFLOW__OPENLINEAGE__TRANSPORT: >-
+        {"type": "http", "url": "http://lineage-receiver:5000",
+         "endpoint": "api/v1/lineage"}
+      AIRFLOW_CONN_TRINO_DEFAULT: trino://airflow@trino:8080/opspulse
+    volumes: ["./airflow/dags:/opt/airflow/dags:ro"]
+    mem_limit: 2g
+    healthcheck:
+      test: ["CMD-SHELL",
+             "curl --fail http://localhost:8080/api/v2/monitor/health"]
+      interval: 10s
+      retries: 30
+      start_period: 60s
+
+  # ---- profile: ops (OTel Collector -> traces.spans) ----
+
+  otlp-receiver:
+    profiles: [ops]
+    build: ./receivers
+    command: ["python", "otlp_receiver.py"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request as u; u.urlopen('http://localhost:4318')"]
+      interval: 5s
+      retries: 20
+
+  otel-collector:
+    profiles: [ops]
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command: ["--config=/etc/otel/collector.yaml"]
+    ports: ["4317:4317", "4318:4318"]
+    depends_on:
+      otlp-receiver: {condition: service_healthy}
+    volumes: ["./otel/collector.yaml:/etc/otel/collector.yaml:ro"]
+    mem_limit: 256m
+
 volumes:
   rustfs-data:
   pg-data:

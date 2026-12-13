@@ -1,0 +1,5 @@
+FROM python:3.13-slim
+RUN pip install --no-cache-dir "psycopg[binary]>=3.2,<4" \
+    "opentelemetry-proto>=1.27"
+WORKDIR /app
+COPY lineage_receiver.py otlp_receiver.py /app/
