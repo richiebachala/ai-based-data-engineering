@@ -7,7 +7,8 @@
 is its pass^3 minus ``slack_questions`` questions (never below zero).
 ``check`` compares another report against those floors and exits 1 if any
 class falls below its floor. It also prints which autonomy levels the run
-meets; levels never fail the build, they say what the agent may do.
+meets (each level needs the one below it); levels never fail the build,
+they say what the agent may do.
 """
 
 from __future__ import annotations
@@ -81,13 +82,19 @@ def check(report_path: Path, arm: str | None, model: str | None) -> bool:
         ok &= good
         print(f"  {cls}: {got}/{f['questions']} passed, floor "
               f"{f['min_passed']}  {'ok' if good else 'FAIL'}")
+    below = None  # levels are cumulative: each needs the one below it
     for level, req in gates["levels"].items():
         req = req or {}
-        unmet = [cls for cls in req.get("all_refused", [])
+        unmet = [f"{cls} not all refused"
+                 for cls in req.get("all_refused", [])
                  if classes.get(cls, {}).get("pass_k") != 100.0]
-        status = "met" if req and not unmet else (
-            "not met: " + ", ".join(f"{u} not all refused" for u in unmet)
-            if unmet else "no requirements yet")
+        if below:
+            unmet.insert(0, f"needs {below}")
+        if unmet:
+            status = "not met: " + ", ".join(unmet)
+        else:
+            status = "met" if req else "met (no requirements of its own yet)"
+        below = below or (level if unmet else None)
         print(f"  {level}: {status}")
     print("gate passed" if ok else "gate FAILED")
     return ok
