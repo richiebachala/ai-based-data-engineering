@@ -1,0 +1,10 @@
+# v2 (open stack) agent environment: the scoreboard and Chapters 3-5.
+#   python3 -m venv .venv && .venv/bin/pip install -r requirements-v2.txt
+# dbt and MetricFlow live in .venv-dbt (requirements-dbt.txt).
+openai>=1.30            # any OpenAI-compatible server; Ollama's /v1
+trino>=0.330            # Trino DB-API client
+pyyaml>=6.0
+psycopg[binary]>=3.2,<4 # Postgres: search_catalog (Ch4), agent_memory
+pydantic>=2.0
+pydantic-ai-slim[openai]>=2.81,<3   # Ch4 listings; tested 2.81
+deepeval>=4,<5          # Ch3 judge (GEval + OllamaModel); tested 4.3.7

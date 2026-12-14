@@ -1,9 +1,12 @@
-"""The fixed agent: one prompt scaffold, two platforms (arms)."""
+"""The fixed agent: one prompt scaffold, one platform level per arm."""
 
 from __future__ import annotations
 
+import functools
 import json
 import time
+
+import yaml
 
 from openai import InternalServerError, OpenAI
 
@@ -31,22 +34,65 @@ Tables (Trino catalog opspulse, schema raw):
 {tables}
 """
 DOCS = ("list_documents and read_document open customer contracts and "
-        "runbooks.")
-ARMS = {
-    "baseline": {
-        "tools": [T.RUN_SQL, T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
-        "text": "Data access: run_sql over the raw source-system tables. "
-        + DOCS,
-    },
-    "semantic": {
-        "tools": [T.LIST_METRICS, T.QUERY_METRICS, T.GET_LINEAGE,
-                  T.RUN_SQL, T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
-        "text": "Data access: governed metrics first. list_metrics and "
-        "query_metrics encode the company's agreed definitions; use "
-        "run_sql on the raw tables only when no metric fits. get_lineage "
-        "answers what depends on what. " + DOCS,
-    },
+         "runbooks.")
+# The semantic arm of the first overnight run (baseline60-2026-12-13).
+# Kept as it ran; the chapter levels come from levels.yaml.
+SEMANTIC = {
+    "tools": [T.LIST_METRICS, T.QUERY_METRICS, T.GET_LINEAGE,
+              T.RUN_SQL, T.LIST_DOCUMENTS, T.READ_DOCUMENT, T.SUBMIT],
+    "text": "Data access: governed metrics first. list_metrics and "
+    "query_metrics encode the company's agreed definitions; use "
+    "run_sql on the raw tables only when no metric fits. get_lineage "
+    "answers what depends on what. " + DOCS,
+    "context": "raw_tables",
 }
+LEVELS_FILE = C.HERE / "levels.yaml"
+
+
+def load_levels(path=LEVELS_FILE) -> dict[str, dict]:
+    """Resolve the cumulative levels into arms: {name: {tools, text,
+    context, company_definition}}. Aliases share their level's config."""
+    spec = yaml.safe_load(path.read_text())
+    texts, raw, arms = spec["texts"], spec["levels"], {}
+
+    def resolve(name: str) -> dict:
+        if name in arms:
+            return arms[name]
+        lv = raw[name]
+        base = resolve(lv["from"]) if lv.get("from") else {
+            "names": [], "text_keys": [], "context": "raw_tables",
+            "company_definition": None}
+        names = list(lv.get("tools") or base["names"])
+        names += [t for t in lv.get("add_tools") or [] if t not in names]
+        arm = {"names": names,
+               "text_keys": lv.get("text") or base["text_keys"],
+               "context": lv.get("context") or base["context"],
+               "company_definition": lv.get("company_definition",
+                                            base["company_definition"])}
+        arm["tools"] = [T.BY_NAME[n] for n in names] + [T.SUBMIT]
+        arm["text"] = "\n".join(texts[k] for k in arm["text_keys"]) \
+            if "policy" in arm["text_keys"] \
+            else " ".join(texts[k] for k in arm["text_keys"])
+        arms[name] = arm
+        return arm
+
+    for name in raw:
+        resolve(name)
+    for alias, target in (spec.get("aliases") or {}).items():
+        arms[alias] = arms[target]
+    return arms
+
+
+ARMS = {**load_levels(), "semantic": SEMANTIC}
+
+
+@functools.cache
+def context_for(kind: str, padding: int) -> str | None:
+    """The catalog context for ch04+ levels (None = use the raw listing)."""
+    if kind != "catalog":
+        return None
+    from .context import catalog_context
+    return catalog_context(padding)
 
 
 def make_client(base_url: str = C.BASE_URL,
@@ -61,6 +107,7 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
                 tables: str, max_turns: int | None = None) -> dict:
     cfg = ARMS[arm]
     names = {t["function"]["name"] for t in cfg["tools"]}
+    tables = context_for(cfg.get("context"), C.CONTEXT_PADDING) or tables
     messages = [
         {"role": "system",
          "content": SYSTEM.format(arm=cfg["text"], tables=tables)},

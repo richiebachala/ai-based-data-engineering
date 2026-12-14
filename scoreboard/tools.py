@@ -230,7 +230,27 @@ GET_LINEAGE = _fn(
      "column": {"type": ["string", "null"]}},
     ["node"])
 
+SEARCH_CATALOG = _fn(
+    "search_catalog", "Full-text search over the dbt catalog: the "
+    "descriptions of every source table, model, column and data test, "
+    "and the business definitions. Returns the best matches.",
+    {"query": {"type": "string",
+               "description": "Words to search for, e.g. 'paid order'"}},
+    ["query"])
+
+
+def tool_search_catalog(query: str) -> str:
+    from .context import tool_search_catalog as search
+    return search(query)
+
+
+BY_NAME = {"run_sql": RUN_SQL, "list_documents": LIST_DOCUMENTS,
+           "read_document": READ_DOCUMENT, "list_metrics": LIST_METRICS,
+           "query_metrics": QUERY_METRICS, "get_lineage": GET_LINEAGE,
+           "search_catalog": SEARCH_CATALOG}
+
 IMPLS = {"list_documents": tool_list_documents,
+         "search_catalog": tool_search_catalog,
          "get_lineage": tool_get_lineage,
          "read_document": tool_read_document,
          "run_sql": tool_run_sql, "list_metrics": tool_list_metrics,

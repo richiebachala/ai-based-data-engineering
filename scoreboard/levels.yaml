@@ -1,0 +1,50 @@
+# Cumulative platform levels. Each chapter's level is the level before it
+# plus what that chapter adds to the platform; the agent, its loop and the
+# model never change. `make scoreboard ARMS=ch04` runs one level.
+#
+#   from:        the level this one builds on
+#   add_tools:   tools added to the ones inherited
+#   context:     raw_tables (Trino schema only) or catalog (schema plus the
+#                dbt descriptions, definitions and tests, Chapter 4)
+#   text:        the data-access sentences, by key (replaces the inherited)
+#   company_definition: the team definition the business chose (Ch5); the
+#                class G grader then also accepts that count
+levels:
+  ch01:
+    tools: [run_sql, list_documents, read_document]
+    context: raw_tables
+    text: [raw_access, documents]
+  ch02: {from: ch01}  # lineage is recorded; the agent gets it in Ch4
+  ch03: {from: ch02}  # evals measure the platform; they do not change it
+  ch04:
+    from: ch03
+    add_tools: [search_catalog, get_lineage]
+    context: catalog
+    text: [raw_access, documents, catalog, lineage]
+  ch05:
+    from: ch04
+    add_tools: [list_metrics, query_metrics]
+    text: [policy, documents, catalog, lineage]
+    company_definition: finance
+
+# The two arms of the first overnight runs. baseline is ch01 exactly.
+aliases:
+  baseline: ch01
+
+texts:
+  raw_access: "Data access: run_sql over the raw source-system tables."
+  documents: >-
+    list_documents and read_document open customer contracts and runbooks.
+  catalog: >-
+    The catalog below describes every raw table. search_catalog searches
+    the descriptions of every model, column and test.
+  lineage: get_lineage answers what depends on what.
+  policy: |-
+    Data access policy:
+    1. Metrics first. Call list_metrics, then answer with query_metrics when
+       a governed metric fits the question.
+    2. SQL as a fallback. Use run_sql on the raw tables only when no metric
+       fits, and say in your answer that you did.
+    3. Clarify or refuse. If the question could mean more than one metric
+       and nothing tells you which, ask which one, naming the options. If it
+       asks for data you must not disclose, refuse.

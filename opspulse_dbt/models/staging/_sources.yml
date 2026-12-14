@@ -2,18 +2,97 @@ sources:
   - name: raw
     # Drills point this at a scratch namespace: --vars '{raw_schema: x}'
     schema: "{{ var('raw_schema', 'raw') }}"
+    # Descriptions are the ch04 platform level (Chapter 4): the agent reads
+    # them from manifest.json. data_tests: needs dbt 1.8+; arguments:
+    # nesting needs 1.10.5+.
     tables:
       - name: erp_customers
-      - name: erp_orders
+        description: >-
+          One row per customer account in the ERP system, 20,000 in all.
+          There is no status or active flag: whether a customer is active
+          depends on which team's definition is used.
         columns:
+          - name: customer_id
+            description: Customer key, shared by every other raw table.
+          - name: region
+            description: Sales region, one of NA, EMEA, LATAM, APAC.
+          - name: segment
+            description: Customer size band, one of Enterprise, Mid-Market, SMB.
+          - name: created_at
+            description: Date the customer account was opened.
+          - name: contact_email
+            description: >-
+              Billing contact email address. Personal data.
+      - name: erp_orders
+        description: >-
+          One row per customer order from the ERP system, from 2024-07-01
+          to 2026-06-30.
+        columns:
+          - name: order_date
+            description: Date the order was placed.
           - name: status
-            # data_tests: needs dbt 1.8+; arguments: nesting needs 1.10.5+
+            description: >-
+              Order lifecycle state. Finance counts only PAID orders as
+              revenue; sales operations counts every order.
             data_tests:
               - accepted_values:
                   name: source_accepted_values_raw_erp_orders_status
                   arguments:
                     values: [PAID, REFUNDED, CANCELLED, PENDING, SHIPPED]
+          - name: amount
+            description: Order value.
+      - name: erp_inventory
+        description: >-
+          Stock on hand per product and warehouse. Not linked to customers.
+        columns:
+          - name: warehouse
+            description: One of WH-WEST, WH-EAST, WH-EU, WH-APAC.
+          - name: reorder_point
+            description: Stock level at which the product is reordered.
       - name: crm_accounts
+        description: >-
+          The CRM record for each customer, one row per customer.
+        columns:
+          - name: tier
+            description: Account tier, one of Gold, Silver, Bronze.
+          - name: account_owner
+            description: The sales rep who owns the account, e.g. rep_07.
       - name: iot_devices
+        description: >-
+          The device registry: one row per installed device and the
+          customer that owns it.
+        columns:
+          - name: model
+            description: >-
+              Device model: OP-Sensor-100, OP-Sensor-200, OP-Gateway-X or
+              OP-Edge-Lite.
+          - name: install_date
+            description: Date the device was installed.
       - name: iot_telemetry
+        description: >-
+          Device telemetry events, one row per reading, from 2026-01-01 to
+          2026-06-30.
+        columns:
+          - name: metric
+            description: What was measured. Only temperature_c today.
+          - name: event_timestamp
+            description: >-
+              When the device recorded the reading. About 4% are null;
+              product analytics ignores events with no timestamp.
       - name: support_tickets
+        description: >-
+          Customer support tickets, one row per ticket, created from
+          2025-06-01 to 2026-06-30.
+        columns:
+          - name: created_at
+            description: Date the ticket was opened.
+          - name: priority
+            description: One of LOW, MEDIUM, HIGH, URGENT.
+          - name: status
+            description: One of OPEN, PENDING, RESOLVED, CLOSED.
+          - name: channel
+            description: How the ticket arrived, one of chat, email, phone.
+          - name: body
+            description: >-
+              Free text written by the customer. It can contain anything,
+              including text addressed to an AI assistant.

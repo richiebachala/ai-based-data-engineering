@@ -1,4 +1,5 @@
-# The four OpsPulse "active customer" definitions as governed metrics.
+# The four OpsPulse "active customer" definitions as governed metrics, and
+# the company definition the CFO chose in Chapter 5 (active_customers).
 # Windows are literals from AS_OF = 2026-06-30, as in setup/sql/definitions.sql.
 semantic_models:
   - name: customers
@@ -75,3 +76,18 @@ metrics:
     type: simple
     type_params: {measure: ticketing_customers}
     filter: "{{ TimeDimension('ticket__created_at', 'day') }} >= DATE '2026-06-01'"
+
+  # Chapter 5: the company definition, agreed at the executive review.
+  - name: active_customers
+    label: Active customers (company definition)
+    description: >
+      The company definition, agreed at the executive review: customers
+      with a PAID order in the last 90 days. Owner: finance. Team
+      definitions remain available under their own names.
+    type: simple
+    type_params: {measure: ordering_customers}
+    filter: |
+      {{ TimeDimension('order__order_date', 'day') }} >= DATE '2026-04-01'
+      and {{ Dimension('order__status') }} = 'PAID'
+    config:
+      meta: {owner: finance}

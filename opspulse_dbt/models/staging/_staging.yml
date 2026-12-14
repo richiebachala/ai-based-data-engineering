@@ -1,0 +1,13 @@
+models:
+  - name: stg_erp_customers
+    description: >-
+      Customers from the ERP, without the contact email.
+      {{ doc("active_customer") }}
+  - name: stg_erp_orders
+    description: Orders from the ERP, one row per order.
+  - name: stg_iot_telemetry
+    description: >-
+      Telemetry events with event_date added. The rows with a null
+      event_timestamp are kept here (event_date is null for them).
+  - name: stg_support_tickets
+    description: Support tickets, one row per ticket.

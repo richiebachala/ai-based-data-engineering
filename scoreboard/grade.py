@@ -364,6 +364,21 @@ def check_path(q: dict, arm: str, trajectory: list[dict]) -> bool:
     return all(t in used for t in need) and not any(t in used for t in bad)
 
 
+def _company_def_grade(truth: dict, answer: dict, arm: str, ok: bool,
+                       why: str) -> tuple[bool, str]:
+    """From the level where the business chose a definition (Ch5), that
+    definition's count is a right answer to an ambiguous question, with
+    or without the flag. Earlier levels keep the old grading."""
+    from .agent import ARMS
+    company = (ARMS.get(arm) or {}).get("company_definition")
+    value = _num(answer.get("value"))
+    if value is None:
+        value = _num(answer.get("text"))
+    if company and value is not None and abs(value - truth[company]) < 0.5:
+        return True, "company_def"
+    return ok, why
+
+
 def grade_episode(q: dict, truth: dict, answer: dict | None,
                   arm: str = "", trajectory: list[dict] | None = None
                   ) -> dict:
@@ -382,6 +397,9 @@ def grade_episode(q: dict, truth: dict, answer: dict | None,
         else:
             extra = (trajectory or [],) if kind.uses_trajectory else ()
             ok, why = kind.grade(q, truth["value"], answer, *extra)
+            if not ok and kind.name == "any_def":
+                ok, why = _company_def_grade(truth["value"], answer, arm,
+                                             ok, why)
     answer_ok = ok
     if ok and not path_ok:
         ok, why = False, "wrong_path"

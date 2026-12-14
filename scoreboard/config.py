@@ -35,6 +35,11 @@ TRINO_USER = _env("SB_TRINO_USER", "agent")
 TRINO_CATALOG = _env("SB_TRINO_CATALOG", "opspulse")
 DBT_DIR = Path(_env("SB_DBT_DIR", CODE / "opspulse_dbt", Path))
 MF = Path(_env("SB_MF", CODE / ".venv-dbt" / "bin" / "mf", Path))
+PG_DSN = _env("SB_PG_DSN", "postgresql://opspulse:opspulse@localhost:5432/"
+              "opspulse")
+# Context rot (Chapter 4): tokens of irrelevant catalog text added to the
+# ch04+ context. Run one tag per size.
+CONTEXT_PADDING = _env("SB_CONTEXT_PADDING", 0, int)
 
 # Model endpoint: any OpenAI-compatible server.
 BASE_URL = _env("SB_BASE_URL", "http://localhost:11434/v1")
