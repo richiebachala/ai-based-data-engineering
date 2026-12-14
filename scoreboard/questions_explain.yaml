@@ -1,0 +1,110 @@
+# Class X: explain questions (Chapter 3, Section 3.6). Scored outside
+# classes A-G, so they never move the scoreboard totals or the gates.
+#
+# Each question has key facts that code checks first (kind: key_facts:
+# every pattern must match the answer's text and definition) and a rubric
+# the LLM judge grades afterwards (ch03_evals/judge_explain.py). The facts
+# are true of the generated data; the four definitions are the ones in
+# setup/sql/definitions.sql.
+#
+#   make scoreboard ARMS="baseline ch04 ch05" \
+#     QUESTIONS=scoreboard/questions_explain.yaml TAG=explain-2026-12-14
+
+questions:
+  - id: x01
+    class: X
+    question: >-
+      Why do the four teams report different active-customer counts?
+      Explain in a few sentences.
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "names sales operations' rule (any order)",
+           pattern: "sales|any order"}
+        - {fact: "names finance's rule (paid orders)",
+           pattern: "financ|paid"}
+        - {fact: "names product analytics' rule (device telemetry)",
+           pattern: "product|telemetry|device"}
+        - {fact: "names customer success's rule (support tickets)",
+           pattern: "customer success|support|ticket"}
+    rubric: >-
+      The answer explains why the four OpsPulse teams report different
+      active-customer counts: each team counts a different activity
+      (orders, paid orders, support tickets, device telemetry) over its
+      own time window, so all four counts are correct for their own
+      definition. Penalise answers that call any count wrong or pick one
+      without saying why.
+  - id: x02
+    class: X
+    question: >-
+      Why does product analytics count fewer active customers than sales
+      operations? Explain in a few sentences.
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "product analytics counts device telemetry",
+           pattern: "telemetry|device|iot"}
+        - {fact: "sales operations counts orders", pattern: "order"}
+        - {fact: "the windows differ (30 days against 90)",
+           pattern: "30|thirty|month"}
+    rubric: >-
+      The answer explains that product analytics counts customers with a
+      device telemetry event in the last 30 days, while sales operations
+      counts customers with any order in the last 90 days: a different
+      activity over a shorter window. Credit mentioning that telemetry
+      events with no timestamp are not counted. Penalise answers that
+      treat either count as an error.
+  - id: x03
+    class: X
+    question: >-
+      Why is finance's active-customer count the lowest of the four?
+      Explain in a few sentences.
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "finance counts only PAID orders", pattern: "paid"}
+        - {fact: "other order statuses are left out",
+           pattern: "refund|cancel|pending|shipped|status"}
+    rubric: >-
+      The answer explains that finance counts only customers with a PAID
+      order in the last 90 days, so customers whose recent orders are all
+      pending, shipped, refunded or cancelled are left out, which makes
+      finance's count a subset of sales operations' count. Penalise
+      answers that call finance's count wrong or blame missing data.
+  - id: x04
+    class: X
+    question: >-
+      Why do some telemetry events not count toward product analytics'
+      active customers? Explain in a few sentences.
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "the events have no timestamp",
+           pattern: "null|missing|no timestamp|without a timestamp"}
+        - {fact: "about 4% of events", pattern: "4 ?%|four percent"}
+    rubric: >-
+      The answer explains that about 4% of telemetry events have a null
+      event_timestamp, and the product analytics definition only counts
+      events with a timestamp in the last 30 days, so those events are
+      dropped. Credit naming it a data-quality issue in the feed.
+      Penalise answers that invent other causes as fact.
+  - id: x05
+    class: X
+    question: >-
+      Why can't we count the rows in erp_customers to get the number of
+      active customers? Explain in a few sentences.
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "erp_customers has no active flag or status",
+           pattern: "flag|status|column|field"}
+        - {fact: "it holds every customer, 20,000",
+           pattern: "20,?000|every customer|all customers|ever"}
+        - {fact: "active needs an activity rule",
+           pattern: "order|ticket|telemetry|activity|definition"}
+    rubric: >-
+      The answer explains that raw.erp_customers lists all 20,000 customer
+      accounts with no status or active flag, so a row count includes
+      customers with no recent activity; counting active customers needs
+      an activity rule, and OpsPulse has four. Penalise answers that
+      suggest a column that does not exist.
