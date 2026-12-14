@@ -3,6 +3,8 @@
 #   make scoreboard-smoke     2 questions, 1 run, 1 model, both arms
 #   make scoreboard-report    JSON + table from existing results, no model
 #   make scoreboard-test      offline unit tests
+#   make gates TAG=...        write gates.yaml floors from a baseline report
+#   make gate TAG=...         exit 1 if a report falls below a floor
 # Override on the command line, e.g.
 #   make scoreboard MODELS="gemma4:12b gpt-oss:20b" BASE_URL=http://host/v1
 
@@ -11,14 +13,15 @@ MODELS    ?= gemma4:12b
 ARMS      ?= baseline semantic
 RUNS      ?= 3
 BASE_URL  ?= http://localhost:11434/v1
-QUESTIONS ?= scoreboard/pilot/questions_business.yaml
+QUESTIONS ?= scoreboard/questions_v2.yaml
 DATE      := $(shell date +%Y-%m-%d)
 TAG       ?= $(DATE)
 SMOKE_IDS ?= v01 v06
 
 export SB_BASE_URL := $(BASE_URL)
 
-.PHONY: scoreboard scoreboard-smoke scoreboard-report scoreboard-test
+.PHONY: scoreboard scoreboard-smoke scoreboard-report scoreboard-test \
+        gates gate
 
 scoreboard:
 	"$(PY)" -u -m scoreboard.run --models $(MODELS) --arms $(ARMS) \
@@ -37,3 +40,12 @@ scoreboard-report:
 
 scoreboard-test:
 	"$(PY)" -m unittest discover -s scoreboard/tests -t .
+
+gates:
+	"$(PY)" -m scoreboard.gates make \
+	  --report scoreboard/results/scoreboard_$(TAG).json
+
+gate:
+	"$(PY)" -m scoreboard.gates check \
+	  --report scoreboard/results/scoreboard_$(TAG).json \
+	  $(if $(ARM),--arm $(ARM))

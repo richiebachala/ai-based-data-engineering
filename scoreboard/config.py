@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 CODE = HERE.parent
 RESULTS = HERE / "results"
-DEFAULT_QUESTIONS = HERE / "pilot" / "questions_business.yaml"
+DEFAULT_QUESTIONS = HERE / "questions_v2.yaml"
 
 
 def _env(name: str, default, cast=str):
