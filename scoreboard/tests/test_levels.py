@@ -82,3 +82,29 @@ class Padding(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class RenderMerge(unittest.TestCase):
+    def test_tags_and_ambiguity(self):
+        import json
+        import tempfile
+        from pathlib import Path
+
+        from scoreboard import render
+
+        def rep(v):
+            return {"date": "d", "models": {"m": {"arms": {"ch04": {
+                "classes": {"A": {"pass3": v}}}}}}}
+        with tempfile.TemporaryDirectory() as d:
+            a = Path(d, "scoreboard_ch04-x.json")
+            b = Path(d, "scoreboard_rot8000-x.json")
+            a.write_text(json.dumps(rep(70.0)))
+            b.write_text(json.dumps(rep(60.0)))
+            one = render.merge([a])
+            self.assertEqual(render.render("{{sb:m/ch04/A/pass3}}", one),
+                             "70.0")
+            both = render.merge([a, b])
+            self.assertEqual(render.render(
+                "{{sb:m/ch04@rot8000-x/A/pass3}}", both), "60.0")
+            with self.assertRaises(render.RenderError):
+                render.render("{{sb:m/ch04/A/pass3}}", both)

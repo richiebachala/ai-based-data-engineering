@@ -17,10 +17,16 @@ tokens_per_correct, seconds_per_correct, n, ...). An optional "|spec"
 is a Python format spec (default: floats as "12.5", ints as "12").
 Percent metrics render without a "%" sign; write it in the text.
 
+<arm> may name its report: ``ch04@rot8000-2026-12-14`` reads arm ch04
+from scoreboard_rot8000-2026-12-14.json. A plain <arm> must be unique
+across the reports in use: every --results file, or by default every
+scoreboard_*.json in results/ except smoke-* and rot* runs, which are
+reachable only with @tag.
+
 A marker that names a missing model, arm, class or metric, or a null
 value (for example pass3 from a one-run result), is an error: nothing
 is written and the exit code is 1. With no OUT file the result goes to
-stdout. Without --results the newest scoreboard_<date>.json is used.
+stdout.
 """
 
 from __future__ import annotations
@@ -40,6 +46,34 @@ class RenderError(Exception):
     pass
 
 
+def tag_of(path: Path) -> str:
+    return path.stem.removeprefix("scoreboard_")
+
+
+def merge(files: list[Path]) -> dict:
+    """One lookup table from several reports. Each arm is filed under
+    'arm@tag'; plain 'arm' too, unless two reports share it."""
+    sb: dict = {"models": {}, "_files": {}}
+    seen: dict[tuple[str, str], list[str]] = {}
+    for f in files:
+        rep_ = json.loads(Path(f).read_text())
+        tag = tag_of(Path(f))
+        sb["_files"][tag] = rep_
+        for k, v in rep_.items():
+            if not isinstance(v, (dict, list)):
+                sb.setdefault(k, v)
+        for model, m in rep_.get("models", {}).items():
+            arms = sb["models"].setdefault(model, {"arms": {}})["arms"]
+            for arm, a in m["arms"].items():
+                arms[f"{arm}@{tag}"] = a
+                seen.setdefault((model, arm), []).append(tag)
+                arms[arm] = a
+    for (model, arm), tags in seen.items():
+        if len(tags) > 1:
+            sb["models"][model]["arms"][arm] = {"_ambiguous": tags}
+    return sb
+
+
 def lookup(sb: dict, path: str):
     if path.startswith("@"):
         key = path[1:]
@@ -55,8 +89,19 @@ def lookup(sb: dict, path: str):
         raise RenderError(f"{path!r}: no model {model!r} "
                           f"(have {sorted(models)})")
     arms = models[model]["arms"]
+    if arm not in arms and "@" in arm:
+        tag = arm.split("@", 1)[1]
+        f = C.RESULTS / f"scoreboard_{tag}.json"
+        if f.exists():  # a rot or smoke run, reachable only by tag
+            extra = merge([f])["models"].get(model, {}).get("arms", {})
+            arms = {**arms, **extra}
     if arm not in arms:
-        raise RenderError(f"{path!r}: no arm {arm!r} (have {sorted(arms)})")
+        raise RenderError(f"{path!r}: no arm {arm!r} (have "
+                          f"{sorted(a for a in arms if '@' not in a)})")
+    if "_ambiguous" in arms[arm]:
+        raise RenderError(f"{path!r}: arm {arm!r} is in several reports "
+                          f"({arms[arm]['_ambiguous']}); write "
+                          f"{arm}@<tag>")
     node = arms[arm]["classes"]
     if cls not in node:
         raise RenderError(f"{path!r}: no class {cls!r} (have {sorted(node)})")
@@ -99,16 +144,17 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("infile")
     ap.add_argument("outfile", nargs="?")
-    ap.add_argument("--results")
+    ap.add_argument("--results", nargs="+", type=Path,
+                    help="report files (default: every scoreboard_*.json "
+                    "except smoke-* and rot* runs)")
     args = ap.parse_args()
-    res = args.results
-    if not res:
-        files = sorted(C.RESULTS.glob("scoreboard_[0-9]*.json"))
-        if not files:
-            print("no scoreboard_<date>.json in results/", file=sys.stderr)
-            return 1
-        res = files[-1]
-    sb = json.loads(Path(res).read_text())
+    files = args.results or [
+        f for f in sorted(C.RESULTS.glob("scoreboard_*.json"))
+        if not tag_of(f).startswith(("smoke-", "rot"))]
+    if not files:
+        print("no scoreboard_*.json in results/", file=sys.stderr)
+        return 1
+    sb = merge(files)
     try:
         out = render(Path(args.infile).read_text(), sb)
     except RenderError as e:
