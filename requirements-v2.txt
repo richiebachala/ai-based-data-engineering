@@ -8,3 +8,4 @@ psycopg[binary]>=3.2,<4 # Postgres: search_catalog (Ch4), agent_memory
 pydantic>=2.0
 pydantic-ai-slim[openai]>=2.81,<3   # Ch4 listings; tested 2.81
 deepeval>=4,<5          # Ch3 judge (GEval + OllamaModel); tested 4.3.7
+ollama>=0.4             # needed by deepeval's OllamaModel
