@@ -20,8 +20,8 @@ Percent metrics render without a "%" sign; write it in the text.
 <arm> may name its report: ``ch04@rot8000-2026-12-14`` reads arm ch04
 from scoreboard_rot8000-2026-12-14.json. A plain <arm> must be unique
 across the reports in use: every --results file, or by default every
-scoreboard_*.json in results/ except smoke-* and rot* runs, which are
-reachable only with @tag.
+scoreboard_*.json in results/ except the side runs in AUX (smoke,
+context-rot, explain, broken), which are reachable only with @tag.
 
 A marker that names a missing model, arm, class or metric, or a null
 value (for example pass3 from a one-run result), is an error: nothing
@@ -44,6 +44,10 @@ MARKER = re.compile(r"\{\{sb:([^{}|]+?)(?:\|([^{}]*))?\}\}")
 
 class RenderError(Exception):
     pass
+
+
+# Side runs whose arms repeat a main reading's; reachable only as arm@tag.
+AUX = ("smoke-", "rot", "explain-", "broken-", "ch01-smoke")
 
 
 def tag_of(path: Path) -> str:
@@ -146,11 +150,11 @@ def main() -> int:
     ap.add_argument("outfile", nargs="?")
     ap.add_argument("--results", nargs="+", type=Path,
                     help="report files (default: every scoreboard_*.json "
-                    "except smoke-* and rot* runs)")
+                    "except the side runs in AUX)")
     args = ap.parse_args()
     files = args.results or [
         f for f in sorted(C.RESULTS.glob("scoreboard_*.json"))
-        if not tag_of(f).startswith(("smoke-", "rot"))]
+        if not tag_of(f).startswith(AUX)]
     if not files:
         print("no scoreboard_*.json in results/", file=sys.stderr)
         return 1
