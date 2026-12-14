@@ -149,6 +149,8 @@ def tool_get_lineage(node: str, direction: str = "downstream",
         from .lineage import Lineage
         man = C.DBT_DIR / "target" / "manifest.json"
         _LINEAGE = Lineage(json.loads(man.read_text()))
+    # accept the form this tool prints, e.g. semantic_model.orders
+    node = re.sub(r"^(model|semantic_model|metric|source)\.", "", node)
     try:
         if column:
             hit = _LINEAGE.column_impact(node, column)

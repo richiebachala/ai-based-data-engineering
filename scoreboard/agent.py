@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import time
 
-from openai import OpenAI
+from openai import InternalServerError, OpenAI
 
 from . import config as C
 from . import tools as T
@@ -54,8 +54,11 @@ def make_client(base_url: str = C.BASE_URL,
     return OpenAI(base_url=base_url, api_key=api_key)
 
 
+SERVER_RETRIES = 2  # per episode: Ollama 500s on unparseable tool calls
+
+
 def run_episode(client: OpenAI, model: str, arm: str, question: str,
-                tables: str) -> dict:
+                tables: str, max_turns: int | None = None) -> dict:
     cfg = ARMS[arm]
     names = {t["function"]["name"] for t in cfg["tools"]}
     messages = [
@@ -64,21 +67,29 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
         {"role": "user", "content": question},
     ]
     trajectory, usage = [], {"prompt": 0, "completion": 0}
-    start, nudges = time.monotonic(), 0
+    start, nudges, retries = time.monotonic(), 0, 0
     nudged = []  # what the model said on turns with no tool call
 
     def done(**extra) -> dict:
         return {"trajectory": trajectory, "usage": usage, "nudges": nudges,
-                "nudged": nudged, "seconds": time.monotonic() - start,
-                **extra}
+                "nudged": nudged, "server_retries": retries,
+                "seconds": time.monotonic() - start, **extra}
 
-    for _ in range(C.MAX_TURNS):
+    for _ in range(max_turns or C.MAX_TURNS):
         if time.monotonic() - start > C.EPISODE_BUDGET:
             break
-        resp = client.chat.completions.create(
-            model=model, messages=messages, tools=cfg["tools"],
-            max_tokens=C.MAX_OUTPUT_TOKENS, timeout=C.REQUEST_TIMEOUT,
-        )
+        try:
+            resp = client.chat.completions.create(
+                model=model, messages=messages, tools=cfg["tools"],
+                max_tokens=C.MAX_OUTPUT_TOKENS, timeout=C.REQUEST_TIMEOUT,
+            )
+        except InternalServerError:
+            # e.g. a NUL byte in the model's tool-call arguments; the
+            # model samples again on retry. The turn still counts.
+            if retries >= SERVER_RETRIES:
+                raise
+            retries += 1
+            continue
         if resp.usage:
             usage["prompt"] += resp.usage.prompt_tokens
             usage["completion"] += resp.usage.completion_tokens

@@ -337,6 +337,7 @@ questions:
     truth: {kind: contract_value, customer_id: 1538, field: sla_response_hours}
   - id: d05
     class: D
+    max_turns: 24  # 16 contracts to read, one per turn
     required_tools: [read_document]
     question: >-
       Which customers have a contract that renews before 2026-10-01?
@@ -346,6 +347,7 @@ questions:
        where: "renewal_date < '2026-10-01'"}
   - id: d06
     class: D
+    max_turns: 24  # 16 contracts to read, one per turn
     required_tools: [read_document]
     question: How many customer contracts renew automatically?
     truth: {kind: contract_count, where: "auto_renew"}

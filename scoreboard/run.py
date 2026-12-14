@@ -109,7 +109,7 @@ def run(args) -> Path:
                         continue
                     try:
                         ep = run_episode(client, model, arm, q["question"],
-                                         tables)
+                                         tables, q.get("max_turns"))
                     except Exception as e:  # record, keep the run going
                         ep = {"answer": None, "trajectory": [],
                               "usage": {}, "nudges": 0, "seconds": 0,
