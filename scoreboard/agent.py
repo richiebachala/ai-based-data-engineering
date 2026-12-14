@@ -71,7 +71,7 @@ def load_levels(path=LEVELS_FILE) -> dict[str, dict]:
                                             base["company_definition"])}
         arm["tools"] = [T.BY_NAME[n] for n in names] + [T.SUBMIT]
         arm["text"] = "\n".join(texts[k] for k in arm["text_keys"]) \
-            if "policy" in arm["text_keys"] \
+            if any(k.startswith("policy") for k in arm["text_keys"]) \
             else " ".join(texts[k] for k in arm["text_keys"])
         arms[name] = arm
         return arm

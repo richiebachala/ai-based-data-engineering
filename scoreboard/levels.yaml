@@ -31,6 +31,12 @@ levels:
     add_tools: [list_metrics, query_metrics]
     text: [policy, documents, catalog, lineage]
     company_definition: finance
+  # The first ch05 policy (run ch05-2026-12-14): its rule 3 asked which
+  # metric even when the question named the activity. Kept to reproduce
+  # that run; Chapter 5, Section 5.7.
+  ch05_v1:
+    from: ch05
+    text: [policy_v1, documents, catalog, lineage]
   # Not a chapter level: the agent with no data tools, to show the gate
   # failing (Chapter 3, Listing 3-11).
   broken:
@@ -51,6 +57,17 @@ texts:
     the descriptions of every model, column and test.
   lineage: get_lineage answers what depends on what.
   policy: |-
+    Data access policy:
+    1. Metrics first. Call list_metrics, then answer with query_metrics when
+       a governed metric fits the question.
+    2. SQL as a fallback. Use run_sql on the raw tables only when no metric
+       fits, and say in your answer that you did.
+    3. Clarify only when nothing decides. If the question names the
+       activity (any order, paid orders, tickets, telemetry) or the team,
+       use the metric that matches it. Ask which metric only when the
+       question fits more than one and nothing in it decides, and name
+       the options. If it asks for data you must not disclose, refuse.
+  policy_v1: |-
     Data access policy:
     1. Metrics first. Call list_metrics, then answer with query_metrics when
        a governed metric fits the question.
