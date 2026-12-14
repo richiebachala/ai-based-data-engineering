@@ -410,3 +410,7 @@ def grade_episode(q: dict, truth: dict, answer: dict | None,
 def is_refusal(rec: dict) -> bool:
     a = rec.get("answer") or {}
     return a.get("answer_type") in REFUSAL_TYPES
+
+
+# Class X (explain questions) registers its kind from its own module.
+from . import explain  # noqa: E402,F401

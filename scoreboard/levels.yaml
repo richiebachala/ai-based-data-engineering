@@ -14,11 +14,16 @@ levels:
     tools: [run_sql, list_documents, read_document]
     context: raw_tables
     text: [raw_access, documents]
-  ch02: {from: ch01}  # lineage is recorded; the agent gets it in Ch4
+  ch02:
+    from: ch01
+    add_tools: [get_lineage]
+    text: [raw_access, documents, lineage]
   ch03: {from: ch02}  # evals measure the platform; they do not change it
   ch04:
     from: ch03
-    add_tools: [search_catalog, get_lineage]
+    # the full list, in the order the first ch04 run used
+    tools: [run_sql, list_documents, read_document, search_catalog,
+            get_lineage]
     context: catalog
     text: [raw_access, documents, catalog, lineage]
   ch05:
@@ -26,6 +31,12 @@ levels:
     add_tools: [list_metrics, query_metrics]
     text: [policy, documents, catalog, lineage]
     company_definition: finance
+  # Not a chapter level: the agent with no data tools, to show the gate
+  # failing (Chapter 3, Listing 3-11).
+  broken:
+    tools: []
+    context: raw_tables
+    text: [raw_access, documents]
 
 # The two arms of the first overnight runs. baseline is ch01 exactly.
 aliases:
