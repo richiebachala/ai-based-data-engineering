@@ -1,7 +1,7 @@
 sources:
   - name: raw
-    # Drills point this at a scratch namespace: --vars '{raw_schema: x}'
-    schema: "{{ var('raw_schema', 'raw') }}"
+    # Drills point this at a scratch namespace: OPSPULSE_RAW_SCHEMA=x
+    schema: "{{ var('raw_schema', env_var('OPSPULSE_RAW_SCHEMA', 'raw')) }}"
     # Descriptions are the ch04 platform level (Chapter 4): the agent reads
     # them from manifest.json. data_tests: needs dbt 1.8+; arguments:
     # nesting needs 1.10.5+.

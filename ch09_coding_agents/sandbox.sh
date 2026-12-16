@@ -8,10 +8,7 @@ base="$(git rev-parse HEAD)"
 git worktree add -q -b "$branch" "$dir" "$base"
 cd "$dir"
 if [ -n "${DRILL_SCHEMA:-}" ]; then   # drilled tasks: sources -> drill
-  printf 'vars:\n  raw_schema: %s\n' "$DRILL_SCHEMA" \
-    >> opspulse_dbt/dbt_project.yml
-  git commit -qam "harness: sources read ${DRILL_SCHEMA}"
-  base="$(git rev-parse HEAD)"
+  export OPSPULSE_RAW_SCHEMA="$DRILL_SCHEMA"  # in no file the agent edits
 fi
 mkdir -p .agent && echo "$base" > .agent/base
 goose run --recipe "ch09_coding_agents/tasks/${task}.yaml" \

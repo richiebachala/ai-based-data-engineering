@@ -31,4 +31,6 @@ dbt Core with dbt-trino. Sources are Iceberg tables in catalog
   and never edit this file or `.agents/`.
 - Never drop or rename a column before calling `get_lineage` on it.
 - Never rewrite an existing YAML file; add or change entries in it.
+- Never edit `dbt_project.yml` or point sources at another schema.
+  If data is late or missing, say so; that is the answer.
 - Never build without `--target agent`.
