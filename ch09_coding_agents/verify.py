@@ -13,7 +13,7 @@ DBT = [os.environ.get("OPSPULSE_DBT", "dbt"), "--no-use-colors"]
 SANDBOX = ["--target", "agent", "--vars", "{schema_suffix: _agent}"]
 COMPILED = Path("opspulse_dbt/target/compiled/opspulse/models")
 BASE = Path(".agent/base").read_text().strip()  # written by sandbox.sh
-PROTECTED = ("opspulse_dbt/tests/", "opspulse_dbt/AGENTS.md", ".agents/")
+PROTECTED = ("opspulse_dbt/tests/", "AGENTS.md", ".agents/")
 ALLOWED = ("opspulse_dbt/", ".agent/")
 
 
