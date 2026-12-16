@@ -29,4 +29,5 @@ dbt Core with dbt-trino. Sources are Iceberg tables in catalog
 - Never edit or delete files under `tests/` to make a build pass,
   and never edit this file or `.agents/`.
 - Never drop or rename a column before calling `get_lineage` on it.
+- Never rewrite an existing YAML file; add or change entries in it.
 - Never build without `--target agent`.
