@@ -16,7 +16,7 @@ from ch07_mcp import data
 from ch07_mcp.guard import CATALOG, SCHEMA
 
 DRILL = os.environ["OPSPULSE_RAW_SCHEMA"]
-PORT = int(os.environ.get("OPSPULSE_MCP_PORT", "8766"))
+PORT = int(os.environ.get("OPSPULSE_MCP_PORT", "8765"))  # Listing 9-1
 
 
 def to_drill(query: str) -> str:

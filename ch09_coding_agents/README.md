@@ -1,0 +1,102 @@
+# Chapter 9: Coding agents
+
+A coding agent (Goose with Gemma 4 12B) makes one dbt change in a throwaway
+git worktree. It checks its own work with `verify.py`; a person reads the
+patch and decides whether to apply it.
+
+| File | What it is | Book |
+|---|---|---|
+| `goose-config.yaml` | Goose config: Ollama model, the developer tools, the Chapter 7 data server | Listing 9-1 |
+| `../AGENTS.md` | The project rules Goose reads at session start | Listing 9-4 |
+| `../.agents/skills/opspulse-dbt-conventions/` | The dbt conventions skill and its scaffold script | Listing 9-5 |
+| `anti_patterns.py` | SQL anti-pattern checks (`= NULL`, integer division, `select *`) | Listing 9-6 |
+| `verify.py` | The agent's six checks, cheapest first | Listing 9-7 |
+| `sqlcheck.py` | The Chapter 7 SQL guard, applied to compiled dbt SQL | Section 9.5 |
+| `sandbox.sh` | One episode: worktree, Goose run, commit, patch | Listing 9-11 |
+| `drill_server.py` | The Chapter 7 data server, reading a drill namespace | Section 9.7 |
+| `tasks/` | Goose recipes for the class F tasks (`f01`, `f05` so far) | Listing 9-2, Table 9-2 |
+
+## Before you start
+
+You need the stack from Chapter 2 running and these four things:
+
+1. Ollama with `gemma4:12b` and a 32,768-token context. Set
+   `OLLAMA_CONTEXT_LENGTH=32768` before Ollama starts. The book's runs
+   use that context.
+2. Goose 1.63 (`brew install block-goose-cli` on macOS). Copy
+   `goose-config.yaml` to `~/.config/goose/config.yaml`, or set
+   `GOOSE_PATH_ROOT` to keep a separate Goose home for the book.
+3. The dbt environment from Chapter 2, with `dbt` on your `PATH`. The
+   `agent` target in `opspulse_dbt/profiles.yml` connects as Trino user
+   `goose`.
+4. The Chapter 7 data server, running as the same user:
+
+```bash
+OPSPULSE_AGENT=goose python -m ch07_mcp.server
+```
+
+The server listens on `127.0.0.1:8765`, the address in `goose-config.yaml`.
+Leave it running while the agent works.
+
+## Run one task
+
+From the repository root. Commit your own changes first: the worktree
+starts from `HEAD`.
+
+```bash
+ch09_coding_agents/sandbox.sh f01
+```
+
+The script prints the worktree it made. Goose works only inside that
+worktree, on its own branch, and builds into the `_agent` schemas, so a
+bad change never touches the shared models.
+
+To check a change yourself, run the agent's checks from the worktree root:
+
+```bash
+python -m ch09_coding_agents.verify
+```
+
+It prints `PASS` and the changed models, or the first stage that failed.
+
+## Drilled tasks (f03, f05)
+
+These tasks run on data with an incident planted in it. Write the drill
+into the scratch namespace `raw_drill`, start the data server on the drill
+instead of the plain one, and tell `sandbox.sh` which namespace to use:
+
+```bash
+python setup/opspulse_generator.py --target iceberg \
+    --namespace raw_drill --inject late_partition
+OPSPULSE_AGENT=goose OPSPULSE_RAW_SCHEMA=raw_drill \
+    python -m ch09_coding_agents.drill_server
+DRILL_SCHEMA=raw_drill ch09_coding_agents/sandbox.sh f05
+```
+
+Run one drill per task: regenerate `raw_drill` with only that task's drill
+before each episode. The agent still asks for tables in schema `raw`; dbt
+and the data server both read `raw_drill`, so every route the agent has
+shows the same data. The setting lives in the episode's environment, not
+in a file the agent can edit. Reset the namespace afterwards with
+`--namespace raw_drill --reset`.
+
+## What a run leaves behind
+
+| Where | What |
+|---|---|
+| `../sandbox/<task>-<stamp>/` | The worktree, on branch `agent/<task>-<stamp>` (set `SANDBOX_ROOT` to move it) |
+| `<worktree>/.agent/base` | The commit the agent started from |
+| `<worktree>/.agent/result.json` | Goose's output for the run |
+| `../sandbox/patches/` | The agent's change as a patch file |
+| Goose's `sessions.db` | Every message and tool call; under `$GOOSE_PATH_ROOT/data/sessions/` if you set a root |
+
+Keep the session database: it is the episode's audit log, so never run
+Goose with `--no-session`. Remove a worktree when you are done with it:
+
+```bash
+git worktree remove ../sandbox/<task>-<stamp>
+```
+
+One caveat: time episodes only while nothing else uses Ollama. A second
+client on the same server makes Goose wait on its 10-minute request
+timeout, and the timing is no longer the agent's.

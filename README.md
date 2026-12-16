@@ -27,7 +27,7 @@ Code repository for the Packt book *AI-Based Data Engineering*.
 | `ch06_graph_rag` | Chapter 6 | Knowledge graphs, Neo4j, GraphRAG search |
 | `ch07_mcp_tools` | Chapter 7 | MCP servers: catalog, analytics, operations |
 | `ch08_ingestion` | Chapter 8 | Profiling, document extraction, documentation pipeline |
-| `ch09_sql_generation` | Chapter 9 | SQL generation, guardrails, self-healing pipeline |
+| `ch09_coding_agents` | Chapter 9 | Coding agents: Goose in a sandbox worktree, verify checks, drills |
 | `ch10_orchestration` | Chapter 10 | Triage DAG, idempotency, approval gates |
 | `ch11_observability` | Chapter 11 | Evals, tracing, drift detection, cost governance |
 | `ch12_governance` | Chapter 12 | Content scanning, masking, stewardship workflow |
@@ -114,8 +114,9 @@ python ch01_foundations/ai_readiness_checklist.py
 # Chapter 4: run a structured prompt
 python ch04_structured_prompting/data_engineering_prompt.py
 
-# Chapter 9: run the self-healing SQL pipeline
-python ch09_sql_generation/self_healing_pipeline.py
+# Chapter 9: one coding-agent task in a sandbox worktree
+# (see ch09_coding_agents/README.md for Ollama, Goose and the data server)
+ch09_coding_agents/sandbox.sh f01
 ```
 
 ## Notes
