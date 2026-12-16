@@ -4,7 +4,8 @@ dbt Core with dbt-trino. Sources are Iceberg tables in catalog
 `opspulse`, schema `raw`. Staging models are views in `staging`.
 
 ## Commands (`dbt` is on your PATH)
-- If `.agent/last_failure.txt` exists, read it before anything else.
+- If `.agent/last_failure.txt` exists (at the repository root),
+  read it before anything else.
 - Run dbt from `opspulse_dbt/`. Parse: `dbt parse`
 - Build in your sandbox only:
   `dbt build --target agent --select <model>+
