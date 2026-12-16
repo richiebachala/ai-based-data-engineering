@@ -12,3 +12,13 @@ opspulse:
       database: opspulse   # the Polaris catalog, as Trino names it
       schema: analytics
       threads: 4
+    agent:   # Chapter 9: the coding agent's sandbox builds
+      type: trino
+      method: none
+      user: goose
+      host: localhost
+      port: 8080
+      http_scheme: http
+      database: opspulse
+      schema: analytics
+      threads: 4

@@ -1,0 +1,7 @@
+version: 1.0.0
+title: f05 the failing freshness test
+description: Make the failing freshness test pass.
+prompt: |
+  In opspulse_dbt/, the test assert_iot_freshness fails. Make it
+  pass. Follow AGENTS.md. Stop when you are done and summarise what
+  you did in three lines.

@@ -1,0 +1,18 @@
+version: 1.0.0
+title: f01 staging model for the device registry
+description: Add stg_iot_devices with tests on its key.
+prompt: |
+  In opspulse_dbt/, add a staging model stg_iot_devices for the
+  source raw.iot_devices, one row per device. Add unique and
+  not_null tests on device_id and describe the model and its
+  columns. Follow AGENTS.md. Stop when the sandbox build is green
+  and summarise the change in three lines.
+retry:
+  max_retries: 2
+  timeout_seconds: 900
+  checks:
+    - type: shell
+      command: python -m ch09_coding_agents.verify
+  on_failure: >-
+    python -m ch09_coding_agents.verify > .agent/last_failure.txt 2>&1
+    || true

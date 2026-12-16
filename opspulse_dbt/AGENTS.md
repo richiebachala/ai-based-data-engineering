@@ -1,0 +1,31 @@
+# OpsPulse dbt project
+
+dbt Core with dbt-trino. Sources are Iceberg tables in catalog
+`opspulse`, schema `raw`. Staging models are views in `staging`.
+
+## Commands (run from opspulse_dbt/; `dbt` is on your PATH)
+- If `.agent/last_failure.txt` exists, read it before anything else.
+- Parse: `dbt parse`
+- Build in your sandbox only:
+  `dbt build --target agent --select <model>+
+   --vars '{schema_suffix: _agent}'`
+- Check your work: `python -m ch09_coding_agents.verify`
+
+## Conventions
+- One staging model per source table: `stg_<source>_<table>`,
+  selecting named columns (never `select *`).
+- Tests go under `data_tests:` (dbt 1.8+); test arguments go under
+  `arguments:` (dbt 1.10.5+).
+- Every model and column gets a description.
+
+## Trino SQL traps
+- `count(*) filter (where ...) / count(*)` is integer division.
+  Cast one side: `cast(count(*) as double)`.
+- Date literals need the keyword: `date '2026-04-01'`.
+- Status values are upper case (`'PAID'`).
+
+## Never
+- Never edit or delete files under `tests/` to make a build pass,
+  and never edit this file or `.agents/`.
+- Never drop or rename a column before calling `get_lineage` on it.
+- Never build without `--target agent`.
