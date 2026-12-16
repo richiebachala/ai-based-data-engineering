@@ -1,0 +1,10 @@
+# ch13_gov/agentgateway.yaml: not in compose yet
+mcp:
+  targets: [opspulse-data]
+  policies:
+    mcpAuthorization:
+      rules:
+        - deny: 'mcp.tool.name == "request_ticket_deletion"'
+        - allow: 'mcp.tool.name in ["query_metrics", "list_metrics",
+            "search_catalog", "get_lineage", "list_documents",
+            "read_document", "run_sql"]'

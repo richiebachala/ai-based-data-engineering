@@ -1,0 +1,17 @@
+{
+  "tables": [
+    {
+      "user": "agent-scoreboard",
+      "catalog": "opspulse",
+      "schema": "raw",
+      "table": "erp_customers",
+      "privileges": ["SELECT"],
+      "columns": [
+        {"name": "contact_email", "mask": "CAST(NULL AS varchar)"}
+      ]
+    },
+    {
+      "privileges": ["SELECT", "INSERT", "DELETE", "UPDATE", "OWNERSHIP"]
+    }
+  ]
+}
