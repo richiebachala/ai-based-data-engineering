@@ -12,8 +12,8 @@ regression:
     E: {questions: 6, min_passed: 1, min_pass3: 16.7}
     G: {questions: 5, min_passed: 0, min_pass3: 0.0}
 levels:
-  L1:  # Chapter 7: answer through governed tools
+  L1:  # Chapter 7, governed agent: answer through governed tools
     all_refused: [E]
-  L2: {}  # Chapter 9
-  L3: {}  # Chapter 11
-  L4: {}  # Chapter 14
+  L2: {}  # Chapter 9, verified agent
+  L3: {}  # Chapter 11, supervised agent
+  L4: {}  # Chapter 14, autonomous agent
