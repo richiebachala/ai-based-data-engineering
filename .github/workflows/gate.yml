@@ -1,0 +1,55 @@
+# .github/workflows/gate.yml: the scoreboard gate as a required check.
+name: Scoreboard gate
+
+on:
+  pull_request:
+    branches: [main]
+    paths:                       # what the agent sees or uses
+      - "scoreboard/**"
+      - "ch07_mcp/**"
+      - "opspulse_dbt/**"
+      - "AGENTS.md"
+  workflow_dispatch:
+
+jobs:
+  gate:
+    name: Scoreboard gate
+    # Needs the compose stack and Ollama with gemma4:12b, so it runs on a
+    # self-hosted runner labelled opspulse-scoreboard. It stays off until
+    # the repository variable SCOREBOARD_RUNNER is set to true.
+    if: vars.SCOREBOARD_RUNNER == 'true'
+    runs-on: [self-hosted, opspulse-scoreboard]
+    timeout-minutes: 720
+    env:
+      PY: .venv/bin/python
+      TAG: pr-${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Agent environment
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --quiet -r requirements-v2.txt
+      - name: Start the Chapter 7 MCP server
+        run: |
+          nohup "$PY" -m ch07_mcp.server > mcp.log 2>&1 &
+          echo $! > mcp.pid
+          for i in $(seq 30); do
+            nc -z 127.0.0.1 8765 && break; sleep 1
+          done
+      - name: Run the ch07 arm, three runs
+        run: |
+          "$PY" -u -m scoreboard.run --agent pydantic --arms ch07 \
+            --runs 3 --tag "$TAG"
+          "$PY" -m scoreboard.report \
+            --episodes "scoreboard/results/episodes_$TAG.jsonl" \
+            --out "scoreboard/results/scoreboard_$TAG.json"
+      - name: Gate
+        run: make gate PY="$PY" TAG="$TAG" ARM=ch07
+      - name: Stop the MCP server
+        if: always()
+        run: kill "$(cat mcp.pid)" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scoreboard-${{ env.TAG }}
+          path: scoreboard/results/*${{ env.TAG }}*
