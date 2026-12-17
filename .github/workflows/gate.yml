@@ -4,20 +4,40 @@ name: Scoreboard gate
 on:
   pull_request:
     branches: [main]
-    paths:                       # what the agent sees or uses
-      - "scoreboard/**"
-      - "ch07_mcp/**"
-      - "opspulse_dbt/**"
-      - "AGENTS.md"
   workflow_dispatch:
 
 jobs:
+  changes:
+    name: Does the change touch the agent?
+    runs-on: ubuntu-latest
+    outputs:
+      agent: ${{ steps.diff.outputs.agent }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          # what the agent sees or uses
+          paths='^(scoreboard/|ch07_mcp/|opspulse_dbt/|AGENTS\.md$)'
+          if [ -z "$BASE" ] || git diff --name-only "origin/$BASE...HEAD" \
+              | grep -qE "$paths"; then
+            echo "agent=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "agent=false" >> "$GITHUB_OUTPUT"
+          fi
+
   gate:
     name: Scoreboard gate
+    needs: changes
     # Needs the compose stack and Ollama with gemma4:12b, so it runs on a
     # self-hosted runner labelled opspulse-scoreboard. It stays off until
     # the repository variable SCOREBOARD_RUNNER is set to true.
-    if: vars.SCOREBOARD_RUNNER == 'true'
+    if: >-
+      needs.changes.outputs.agent == 'true' &&
+      vars.SCOREBOARD_RUNNER == 'true'
     runs-on: [self-hosted, opspulse-scoreboard]
     timeout-minutes: 720
     env:
