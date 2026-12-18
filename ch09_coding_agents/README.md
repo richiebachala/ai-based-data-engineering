@@ -87,7 +87,7 @@ in a file the agent can edit. Reset the namespace afterwards with
 | `../sandbox/<task>-<stamp>/` | The worktree, on branch `agent/<task>-<stamp>` (set `SANDBOX_ROOT` to move it) |
 | `<worktree>/.agent/base` | The commit the agent started from |
 | `<worktree>/.agent/result.json` | Goose's output for the run |
-| `../sandbox/patches/<task>-<stamp>/` | The agent's change as a patch file, only if it changed something |
+| `../sandbox/patches/<task>-<stamp>/` | The agent's change, one patch file per commit since the base; no folder if nothing changed |
 | Goose's `sessions.db` | Every message and tool call; under `$GOOSE_PATH_ROOT/data/sessions/` if you set a root |
 
 Keep the session database: it is the episode's audit log, so never run
