@@ -13,9 +13,9 @@ fi
 mkdir -p .agent && echo "$base" > .agent/base
 goose run --recipe "ch09_coding_agents/tasks/${task}.yaml" \
   --max-turns 40 --output-format json > .agent/result.json || true
-git add -A -- . ':!.agent'
-git commit -qm "agent: ${task}" >/dev/null || true   # nothing to commit
-if [ "$(git rev-parse HEAD)" != "$base" ]; then   # the agent changed files
-  git format-patch -1 -o "../patches/${task}-${stamp}" >/dev/null
+git add -A -- . ':!.agent' || true
+git commit -qm "agent: ${task}" >/dev/null || true   # no-op if unchanged
+if [ "$(git rev-parse HEAD)" != "$base" ]; then   # every commit since base
+  git format-patch "$base" -o "../patches/${task}-${stamp}" >/dev/null
 fi
 echo "$dir"
