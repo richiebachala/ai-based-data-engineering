@@ -4,7 +4,7 @@
 #   make scoreboard-report    JSON + table from existing results, no model
 #   make scoreboard-test      offline unit tests
 #   make gates TAG=...        write gates.yaml floors from a baseline report
-#   make gate TAG=...         exit 1 if a report falls below a floor
+#   make gate TAG=...         fail if a report falls below a floor
 # Override on the command line, e.g.
 #   make scoreboard MODELS="gemma4:12b gpt-oss:20b" BASE_URL=http://host/v1
 
