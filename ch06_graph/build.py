@@ -6,6 +6,9 @@ import re
 from collections import Counter
 from pathlib import Path
 
+import sqlglot
+from sqlglot import exp
+
 from scoreboard import config as C
 from scoreboard.context import pg
 from scoreboard.lineage import Lineage
@@ -18,6 +21,22 @@ DOCS_MD = C.DBT_DIR / "models" / "docs.md"
 
 def _flat(text: str | None) -> str:
     return " ".join((text or "").split())
+
+
+JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
+
+
+def model_columns(raw_code: str | None) -> list[str]:
+    """Output columns of a model's outer SELECT; [] if it cannot say."""
+    sql = JINJA.sub("jinja_relation", raw_code or "")
+    try:
+        tree = sqlglot.parse_one(sql, read="trino")
+    except sqlglot.errors.ParseError:
+        return []
+    if not isinstance(tree, exp.Query):
+        return []
+    return [c for c in tree.named_selects
+            if c and c not in ("*", "jinja_relation")]
 
 
 def column_edges(m: dict, gid: dict, node) -> list:
@@ -34,13 +53,9 @@ def column_edges(m: dict, gid: dict, node) -> list:
         prefix = f"raw.{n['name']}" if kind == "source" else n["name"]
         cols = dict(n.get("columns") or {})
         if kind == "model":
-            for tok in re.findall(r"\b[a-z][a-z0-9_]*\b",
-                                  (n.get("raw_code") or "").lower()):
-                cols.setdefault(tok, {})
+            for col in model_columns(n.get("raw_code")):
+                cols.setdefault(col, {})
         for col, c in cols.items():
-            if kind == "model" and col in ("select", "from", "where",
-                                           "and", "or", "as"):
-                continue
             cid = node("column", f"{prefix}.{col}",
                        (c or {}).get("description"))
             edges.append((parent, "HAS_COLUMN", cid, "manifest", {}))
@@ -123,7 +138,7 @@ def document_nodes(node) -> None:
 
 
 def build(m: dict) -> tuple[dict, list]:
-    nodes, edges, gid = {}, [], {}
+    nodes, edges, gid = {}, [], {}          # gid: dbt unique_id -> node id
 
     def node(kind, name, desc="", **attrs):
         nid = f"{kind}.{name}"
@@ -168,8 +183,8 @@ def build(m: dict) -> tuple[dict, list]:
             edge(gid[uid], "OWNED_BY", node("team", owner))
 
     document_nodes(node)
-    edges += column_edges(m, gid, node)
-    edges += test_edges(m, gid, node)
+    edges += column_edges(m, gid, node)     # HAS_COLUMN, USES_COLUMN
+    edges += test_edges(m, gid, node)       # REFERENCES, source='test'
     return nodes, edges
 
 
