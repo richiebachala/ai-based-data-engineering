@@ -1,0 +1,10 @@
+# ch12_ops/litellm.yaml: intended; join profile ops after the Ch7 chain
+model_list:
+  - model_name: opspulse-default
+    litellm_params:
+      model: ollama/gemma4:12b
+      api_base: http://host.docker.internal:11434
+  - model_name: opspulse-escalate
+    litellm_params:
+      model: ollama/gpt-oss:20b
+      api_base: http://host.docker.internal:11434

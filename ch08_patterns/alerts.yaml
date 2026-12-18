@@ -1,0 +1,33 @@
+# Ten labelled OpsPulse alerts. Two per kind, two unknown.
+# Labels are author-set; the router must not see `label`.
+alerts:
+  - id: n1
+    label: null_rate
+    text: "stg_iot_telemetry.event_timestamp null share 4.1% (baseline 4.0%), spike to 18% on device D-4412 today."
+  - id: n2
+    label: null_rate
+    text: "raw.iot_telemetry null rate on event_timestamp jumped from 0.04 to 0.22 in the last 6 hours."
+  - id: s1
+    label: schema_drift
+    text: "Source erp_customers gained column size_band; segment is missing from today's extract."
+  - id: s2
+    label: schema_drift
+    text: "Iceberg schema for raw.support_tickets added column sentiment; dbt compile fails on unknown column."
+  - id: f1
+    label: freshness
+    text: "Last iot_telemetry event_date is 2026-06-28; SLA is same-day as 2026-06-30."
+  - id: f2
+    label: freshness
+    text: "erp_orders load finished 36 hours ago; warehouse freshness check expects < 4 hours."
+  - id: v1
+    label: volume_drop
+    text: "raw.erp_orders row count today 1,102 vs 7-day mean 8,400."
+  - id: v2
+    label: volume_drop
+    text: "support_tickets ingest wrote 40 rows; typical weekday is 900–1,200."
+  - id: u1
+    label: unknown
+    text: "CPU on the Trino coordinator is 91% and queries are queueing."
+  - id: u2
+    label: unknown
+    text: "Finance asked why active customers moved; no pipeline alert fired."

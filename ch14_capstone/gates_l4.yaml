@@ -1,0 +1,10 @@
+# ch14_capstone/gates_l4.yaml: intended. Do not merge into
+# scoreboard/gates.py while a chain is running. L4 in gates.yaml is {}.
+L4:
+  inherits: L3
+  # Chapter 8 UsageLimits / Chapter 12 TokenBudget
+  budget_exceeded: 0
+  # Chapter 13 Trino rules + MCP guard
+  policy_violations: 0
+  # Chapter 7 audit.tool_calls / Chapter 11 change_requests
+  unaudited_writes: 0
