@@ -1,4 +1,4 @@
-"""c01–c07: Postgres walk, Lineage, and NetworkX agree."""
+"""c01-c03, c06, c07: the Postgres walk matches Lineage; NetworkX on c01."""
 from __future__ import annotations
 
 import json
@@ -6,9 +6,10 @@ import unittest
 
 import yaml
 
-from ch06_graph.build import build, write
+from ch06_graph.build import build
 from ch06_graph.impact import column_hits, downstream, nx_downstream, upstream
 from scoreboard import config as C
+from scoreboard.context import pg
 from scoreboard.lineage import Lineage
 
 
@@ -19,9 +20,23 @@ def _types(q):
 class Impact(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Read-only: the graph in Postgres is shared with the LLM MENTIONS
+        # edges from extract.py, so the test never rebuilds it.
         man = C.DBT_DIR / "target" / "manifest.json"
+        if not man.exists():
+            raise unittest.SkipTest("no manifest; run dbt parse first")
         cls.m = json.loads(man.read_text())
-        write(*build(cls.m))
+        nodes, edges = build(cls.m)
+        want = {(s, r, d) for s, r, d, _, _ in edges
+                if s in nodes and d in nodes}
+        with pg() as conn:
+            have = set(conn.execute(
+                "SELECT src, relation, dst FROM graph.edges "
+                "WHERE source <> 'llm'").fetchall())
+        if have != want:
+            raise unittest.SkipTest(
+                "graph.edges was built from another manifest; "
+                "run python -m ch06_graph.build")
         cls.lin = Lineage(cls.m)
         qs = yaml.safe_load(
             (C.HERE / "questions_v2.yaml").read_text())["questions"]
