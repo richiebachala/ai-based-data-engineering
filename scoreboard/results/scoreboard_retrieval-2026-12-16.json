@@ -1,0 +1,42 @@
+{
+  "date": "2026-12-16",
+  "models": {
+    "qwen3-embedding:0.6b": {
+      "arms": {
+        "fts": {
+          "classes": {
+            "R": {
+              "recall5": 55.0,
+              "mrr": 0.55,
+              "n": 20,
+              "questions": 20,
+              "pass3": null
+            }
+          }
+        },
+        "vector": {
+          "classes": {
+            "R": {
+              "recall5": 95.0,
+              "mrr": 0.925,
+              "n": 20,
+              "questions": 20,
+              "pass3": null
+            }
+          }
+        },
+        "hybrid": {
+          "classes": {
+            "R": {
+              "recall5": 95.0,
+              "mrr": 0.925,
+              "n": 20,
+              "questions": 20,
+              "pass3": null
+            }
+          }
+        }
+      }
+    }
+  }
+}

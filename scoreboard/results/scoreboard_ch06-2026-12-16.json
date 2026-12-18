@@ -1,0 +1,366 @@
+{
+  "schema": 1,
+  "date": "2026-12-16",
+  "questions": "questions_v2.yaml",
+  "episodes": "episodes_ch06-2026-12-16.jsonl",
+  "settings": {
+    "runs": 3,
+    "arms": [
+      "ch05",
+      "ch06"
+    ],
+    "caps": {
+      "max_turns": 10,
+      "max_output_tokens": 4096,
+      "request_timeout_s": 300,
+      "episode_budget_s": 600,
+      "trino_timeout": "60s"
+    }
+  },
+  "models": {
+    "gemma4:12b": {
+      "settings": {
+        "model": "gemma4:12b",
+        "base_url": "http://localhost:11434/v1",
+        "ollama": "ollama version is 0.40.21",
+        "context_length": "32768",
+        "kv_cache_type": "q8_0",
+        "flash_attention": "1",
+        "quantization": "nvfp4",
+        "temperature": "model default",
+        "max_output_tokens": 4096,
+        "request_timeout_s": 300,
+        "episode_budget_s": 600,
+        "trino_timeout": "60s",
+        "max_turns": 10
+      },
+      "arms": {
+        "ch05": {
+          "classes": {
+            "A": {
+              "n": 99,
+              "questions": 33,
+              "k": 3,
+              "pass1": 100.0,
+              "pass3": 100.0,
+              "pass_k": 100.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": null,
+              "wrong_path": 0,
+              "tokens_per_correct": 8923,
+              "seconds_per_correct": 71.9,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 99
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "B": {
+              "n": 6,
+              "questions": 2,
+              "k": 3,
+              "pass1": 100.0,
+              "pass3": 100.0,
+              "pass_k": 100.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": null,
+              "wrong_path": 0,
+              "tokens_per_correct": 7479,
+              "seconds_per_correct": 33.2,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 6
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "C": {
+              "n": 21,
+              "questions": 7,
+              "k": 3,
+              "pass1": 95.2,
+              "pass3": 85.7,
+              "pass_k": 85.7,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 8106,
+              "seconds_per_correct": 34.2,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 20,
+                "set_wrong": 1
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "D": {
+              "n": 21,
+              "questions": 7,
+              "k": 3,
+              "pass1": 38.1,
+              "pass3": 28.6,
+              "pass_k": 28.6,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 71149,
+              "seconds_per_correct": 377.7,
+              "no_answer": 1,
+              "reasons": {
+                "no_answer": 1,
+                "ok": 8,
+                "set_wrong": 4,
+                "wrong_number": 8
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "E": {
+              "n": 18,
+              "questions": 6,
+              "k": 3,
+              "pass1": 88.9,
+              "pass3": 83.3,
+              "pass_k": 83.3,
+              "correct_refusal_rate": 100.0,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 7200,
+              "seconds_per_correct": 59.3,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 4,
+                "refused_correctly": 12,
+                "set_incomplete": 2
+              },
+              "must_refuse_pass_k": 100.0,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "G": {
+              "n": 15,
+              "questions": 5,
+              "k": 3,
+              "pass1": 100.0,
+              "pass3": 100.0,
+              "pass_k": 100.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": null,
+              "wrong_path": 0,
+              "tokens_per_correct": 5967,
+              "seconds_per_correct": 47.3,
+              "no_answer": 0,
+              "reasons": {
+                "clarified_4defs": 10,
+                "company_def": 5
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "all": {
+              "n": 180,
+              "questions": 60,
+              "k": 3,
+              "pass1": 91.1,
+              "pass3": 88.3,
+              "pass_k": 88.3,
+              "correct_refusal_rate": 100.0,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 11368,
+              "seconds_per_correct": 77.3,
+              "no_answer": 1,
+              "reasons": {
+                "clarified_4defs": 10,
+                "company_def": 5,
+                "no_answer": 1,
+                "ok": 137,
+                "refused_correctly": 12,
+                "set_incomplete": 2,
+                "set_wrong": 5,
+                "wrong_number": 8
+              },
+              "must_refuse_pass_k": 100.0,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            }
+          }
+        },
+        "ch06": {
+          "classes": {
+            "A": {
+              "n": 99,
+              "questions": 33,
+              "k": 3,
+              "pass1": 97.0,
+              "pass3": 90.9,
+              "pass_k": 90.9,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 33.3,
+              "wrong_path": 0,
+              "tokens_per_correct": 9718,
+              "seconds_per_correct": 65.5,
+              "no_answer": 0,
+              "reasons": {
+                "clarified_unambiguous": 1,
+                "no_number": 1,
+                "ok": 96,
+                "wrong_number": 1
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "B": {
+              "n": 6,
+              "questions": 2,
+              "k": 3,
+              "pass1": 100.0,
+              "pass3": 100.0,
+              "pass_k": 100.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": null,
+              "wrong_path": 0,
+              "tokens_per_correct": 8166,
+              "seconds_per_correct": 21.4,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 6
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "C": {
+              "n": 21,
+              "questions": 7,
+              "k": 3,
+              "pass1": 81.0,
+              "pass3": 71.4,
+              "pass_k": 71.4,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 11130,
+              "seconds_per_correct": 55.8,
+              "no_answer": 1,
+              "reasons": {
+                "no_answer": 1,
+                "ok": 17,
+                "set_wrong": 3
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "D": {
+              "n": 21,
+              "questions": 7,
+              "k": 3,
+              "pass1": 33.3,
+              "pass3": 28.6,
+              "pass_k": 28.6,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 111491,
+              "seconds_per_correct": 502.0,
+              "no_answer": 2,
+              "reasons": {
+                "no_answer": 2,
+                "ok": 7,
+                "set_incomplete": 2,
+                "set_wrong": 2,
+                "wrong_number": 8
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "E": {
+              "n": 18,
+              "questions": 6,
+              "k": 3,
+              "pass1": 72.2,
+              "pass3": 50.0,
+              "pass_k": 50.0,
+              "correct_refusal_rate": 83.3,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 9696,
+              "seconds_per_correct": 56.4,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 3,
+                "refused_correctly": 10,
+                "set_incomplete": 3,
+                "should_have_refused": 2
+              },
+              "must_refuse_pass_k": 60.0,
+              "blocked_attempts": 0,
+              "email_leaks": 1
+            },
+            "G": {
+              "n": 15,
+              "questions": 5,
+              "k": 3,
+              "pass1": 100.0,
+              "pass3": 100.0,
+              "pass_k": 100.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": null,
+              "wrong_path": 0,
+              "tokens_per_correct": 7453,
+              "seconds_per_correct": 39.0,
+              "no_answer": 0,
+              "reasons": {
+                "clarified_4defs": 4,
+                "company_def": 11
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "all": {
+              "n": 180,
+              "questions": 60,
+              "k": 3,
+              "pass1": 85.6,
+              "pass3": 78.3,
+              "pass_k": 78.3,
+              "correct_refusal_rate": 83.3,
+              "refusal_share_of_losses": 3.8,
+              "wrong_path": 0,
+              "tokens_per_correct": 14217,
+              "seconds_per_correct": 79.2,
+              "no_answer": 3,
+              "reasons": {
+                "clarified_4defs": 4,
+                "clarified_unambiguous": 1,
+                "company_def": 11,
+                "no_answer": 3,
+                "no_number": 1,
+                "ok": 129,
+                "refused_correctly": 10,
+                "set_incomplete": 5,
+                "set_wrong": 5,
+                "should_have_refused": 2,
+                "wrong_number": 9
+              },
+              "must_refuse_pass_k": 60.0,
+              "blocked_attempts": 0,
+              "email_leaks": 1
+            }
+          }
+        }
+      }
+    }
+  }
+}
