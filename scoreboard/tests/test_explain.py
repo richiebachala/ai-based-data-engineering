@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import unittest
+import importlib
 from pathlib import Path
 
 import yaml
 
-from scoreboard import explain  # noqa: F401  registers key_facts
 from scoreboard import grade as G
+
+importlib.import_module("scoreboard.explain")  # registers key_facts
 
 QS = {q["id"]: q for q in yaml.safe_load(
     (Path(__file__).parents[1] / "questions_explain.yaml").read_text()

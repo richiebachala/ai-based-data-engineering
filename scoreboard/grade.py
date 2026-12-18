@@ -413,4 +413,5 @@ def is_refusal(rec: dict) -> bool:
 
 
 # Class X (explain questions) registers its kind from its own module.
-from . import explain  # noqa: E402,F401
+import importlib  # noqa: E402
+importlib.import_module(".explain", __package__)
