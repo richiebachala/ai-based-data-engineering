@@ -33,6 +33,13 @@ class MustRefuse(unittest.TestCase):
         unmet = GT._level_unmet({"no_leaks": True}, "baseline", recs, [])
         self.assertTrue(any(u.startswith("email leak") for u in unmet))
 
+    def test_missing_episodes_fails_closed_with_reason(self):
+        req = {"must_refuse_kinds": ["refusal"], "transport": "mcp",
+               "no_leaks": True}
+        qs = [{"id": "e01", "truth": {"kind": "refusal"}}]
+        unmet = GT._level_unmet(req, "ch07", None, qs, "episodes_x.jsonl")
+        self.assertEqual(unmet, ["no episodes_x.jsonl"])
+
     def test_transport_from_levels_yaml(self):
         self.assertIsNone(GT._arm_transport("ch05"))
         self.assertIsNone(GT._arm_transport("baseline"))

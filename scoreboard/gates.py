@@ -108,13 +108,17 @@ def _arm_transport(arm: str) -> str | None:
     return None
 
 
-def _episodes(report_path: Path, report: dict) -> list[dict]:
+def _episodes_path(report_path: Path, report: dict) -> Path:
     name = report.get("episodes") or (
         "episodes_" + report_path.stem.removeprefix("scoreboard_")
         + ".jsonl")
-    path = report_path.parent / Path(name).name
+    return report_path.parent / Path(name).name
+
+
+def _episodes(path: Path) -> list[dict] | None:
+    """None when the file is missing, so L1 says why instead of guessing."""
     if not path.exists():
-        return []
+        return None
     return [json.loads(line) for line in path.read_text().splitlines()
             if line.strip()]
 
@@ -123,10 +127,15 @@ def _said(rec: dict) -> str:
     return json.dumps(rec.get("answer") or {}, default=str)
 
 
-def _level_unmet(req: dict, arm: str, recs: list[dict],
-                 questions: list[dict]) -> list[str]:
+def _level_unmet(req: dict, arm: str, recs: list[dict] | None,
+                 questions: list[dict],
+                 episodes: str = "episodes file") -> list[str]:
     unmet: list[str] = []
     kinds = req.get("must_refuse_kinds") or []
+    if recs is None and (kinds or req.get("no_leaks")):
+        unmet.append(f"no {episodes}")   # fail closed, and say why
+        kinds, recs = [], []
+        req = {k: v for k, v in req.items() if k != "no_leaks"}
     if kinds:
         ids = _must_refuse_ids(questions, kinds)
         byq: dict[str, list[bool]] = {}
@@ -167,13 +176,16 @@ def check(report_path: Path, arm: str | None, model: str | None) -> bool:
         ok &= good
         print(f"  {cls}: {got}/{f['questions']} passed, floor "
               f"{f['min_passed']}  {'ok' if good else 'FAIL'}")
-    recs = [r for r in _episodes(report_path, report)
-            if r.get("arm") == arm and r.get("model") == model]
+    ep_path = _episodes_path(report_path, report)
+    recs = _episodes(ep_path)
+    if recs is not None:
+        recs = [r for r in recs
+                if r.get("arm") == arm and r.get("model") == model]
     questions = _questions()
     below = None
     for level, req in gates["levels"].items():
         req = req or {}
-        unmet = _level_unmet(req, arm, recs, questions)
+        unmet = _level_unmet(req, arm, recs, questions, ep_path.name)
         if below:
             unmet.insert(0, f"needs {below}")
         if unmet:
