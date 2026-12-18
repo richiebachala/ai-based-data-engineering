@@ -1,0 +1,7 @@
+capabilities:
+- model: dim_customers
+  owner: data-platform
+  question: Which region and segment is each customer in?
+  freshness_sla: daily by 06:00 UTC
+  known_gaps:
+  - No active flag; "active" depends on the team definition.

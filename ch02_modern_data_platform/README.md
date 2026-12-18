@@ -8,8 +8,8 @@
 | `three_engines.py` | Listing 2-1: count `raw.iot_telemetry` from Trino, PyIceberg and DuckDB |
 | `iceberg_time_travel.sql` | Listings 2-2 and 2-3: scratch `sandbox.telemetry` snapshots and `ADD COLUMN` (Trino) |
 | `lineage_openlineage.py` | OpenLineage 1.x (`event_v2`) emission for ingestion, transformation and failure events |
-| `build_capability_index.py` | Generates `capabilities.yml` from dbt's `manifest.json` (`config.meta.capability`); fails CI on missing fields or unknown semantic models |
-| `capabilities.yml` | Example generated capability index (model routing; do not edit by hand) |
+| `build_capability_index.py` | Listing 2-15. Run from `opspulse_dbt/` after a build: writes `opspulse_dbt/docs/capabilities.yml` from `config.meta.capability`; exits 1 on a missing `question`/`freshness_sla` or an unknown MetricFlow metric |
+| `capabilities.yml` | Copy of `opspulse_dbt/docs/capabilities.yml` for the v1 MCP examples; regenerate it, do not edit by hand |
 | `platform_context.md` | Hand-maintained prose context: SQL dialect rules, canonical definitions, tool inventory |
 | `mcp_server_intro.py` | Minimal MCP catalog server (official SDK v2 `MCPServer`) introducing the MCP pattern (full stack in Ch07) |
 
