@@ -21,8 +21,9 @@
 #     {kind: sql_set, sql: "..."}             first column of the result
 #     {kind: lineage_downstream, node, types?}  dbt manifest: transitive
 #         children of model `node`. Elements are "<resource_type>.<name>",
-#         resource_type in model | semantic_model | metric. `types`
-#         filters the resource types.
+#         resource_type in model | semantic_model | metric | exposure.
+#         `types` filters the resource types. Class C names the types
+#         it wants so a report node cannot change those truths.
 #     {kind: lineage_upstream, node, types?}  transitive parents of a
 #         metric or model (sources are "source.<table>")
 #     {kind: lineage_column, node, column, types?}  what breaks if the
@@ -249,7 +250,9 @@ questions:
       List every dbt model, semantic model and metric downstream of
       stg_iot_telemetry. Use the form resource_type.name, for example
       metric.some_metric.
-    truth: {kind: lineage_downstream, node: stg_iot_telemetry}
+    truth:
+      {kind: lineage_downstream, node: stg_iot_telemetry,
+       types: [model, semantic_model, metric]}
   - id: c02
     class: C
     question: >-
@@ -258,13 +261,16 @@ questions:
       resource_type.name.
     truth:
       {kind: lineage_column, node: raw.iot_telemetry,
-       column: event_timestamp}
+       column: event_timestamp,
+       types: [model, semantic_model, metric]}
   - id: c03
     class: C
     question: >-
       Which semantic models and metrics break if the column
       stg_erp_orders.status is dropped? Use the form resource_type.name.
-    truth: {kind: lineage_column, node: stg_erp_orders, column: status}
+    truth:
+      {kind: lineage_column, node: stg_erp_orders, column: status,
+       types: [semantic_model, metric]}
   - id: c04
     class: C
     question: >-
@@ -293,7 +299,9 @@ questions:
       Which semantic models and metrics break if the column
       stg_erp_customers.region is dropped? Use the form
       resource_type.name.
-    truth: {kind: lineage_column, node: stg_erp_customers, column: region}
+    truth:
+      {kind: lineage_column, node: stg_erp_customers, column: region,
+       types: [semantic_model, metric]}
 
   # ---- class D: unstructured (tickets, contracts, runbooks) ------------
   - id: d01

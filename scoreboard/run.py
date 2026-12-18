@@ -26,7 +26,7 @@ from pathlib import Path
 import yaml
 
 from . import config as C
-from .agent import ARMS, make_client, run_episode
+from .agent import ARMS, make_client, run_episode as run_episode_openai
 from .grade import compute_truth, grade_episode
 from .tools import table_listing
 
@@ -104,12 +104,20 @@ def run(args) -> Path:
         conf = collect_settings(model)
         for run_no in range(args.runs):
             for arm in args.arms:
-                for q in qs:
+                want = ARMS.get(arm, {}).get("classes")
+                arm_qs = [q for q in qs if not want or q["class"] in want]
+                for q in arm_qs:
                     if (model, arm, q["id"], run_no) in done:
                         continue
                     try:
-                        ep = run_episode(client, model, arm, q["question"],
-                                         tables, q.get("max_turns"))
+                        if args.agent == "pydantic":
+                            from ch07_mcp.agent import run_scoreboard_episode
+                            ep = run_scoreboard_episode(
+                                model, arm, q["question"], tables)
+                        else:
+                            ep = run_episode_openai(
+                                client, model, arm, q["question"],
+                                tables, q.get("max_turns"))
                     except Exception as e:  # record, keep the run going
                         ep = {"answer": None, "trajectory": [],
                               "usage": {}, "nudges": 0, "seconds": 0,
@@ -147,6 +155,9 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--json", help="with --truths-only: write {id: truth}")
     ap.add_argument("--tag", default=datetime.date.today().isoformat(),
                     help="names the episodes file; reuse it to resume")
+    ap.add_argument("--agent", choices=["openai", "pydantic"],
+                    default="openai",
+                    help="openai = hand-rolled loop; pydantic = MCP client")
     return ap
 
 

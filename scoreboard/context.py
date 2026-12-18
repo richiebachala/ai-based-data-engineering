@@ -102,9 +102,38 @@ def catalog_items(budget_padding: int = 0) -> list[Item]:
     return items
 
 
-def catalog_context(padding_tokens: int = 0) -> str:
-    body, _ = pack(catalog_items(padding_tokens), budget=8000)
+def catalog_context(padding_tokens: int = 0,
+                    tables: list[str] | None = None) -> str:
+    items = catalog_items(padding_tokens)
+    if tables:
+        want = tuple(tables)
+        items = [i for i in items
+                 if any(t in i.source or t in i.text for t in want)]
+    body, _ = pack(items, budget=8000)
     return body
+
+
+def catalog_row(model_name: str, column: str) -> str:
+    """Catalog text for one column, from the dbt manifest."""
+    m = _manifest()
+    tests = _tests_by_node(m)
+    for uid, n in list(m["sources"].items()) + list(m["nodes"].items()):
+        if n.get("name") != model_name:
+            continue
+        col = (n.get("columns") or {}).get(column) or {}
+        lines = [f"{model_name}.{column}"]
+        if col.get("description"):
+            lines.append(_flat(col["description"]))
+        else:
+            lines.append("(no column description)")
+        for t in tests.get(uid, []):
+            if column in t:
+                lines.append(f"test: {t}")
+        parent = _flat(n.get("description"))
+        if parent:
+            lines.append(f"model: {parent}")
+        return "\n".join(lines)
+    return f"{model_name}.{column}: (not in the dbt catalog)"
 
 
 # ---------------------------------------------------------------------------

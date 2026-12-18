@@ -43,6 +43,34 @@ levels:
     tools: []
     context: raw_tables
     text: [raw_access, documents]
+  # Chapter 7. transport/server are for the PydanticAI MCP client;
+  # the hand-rolled loop ignores them and keeps in-process tools.
+  ch05mcp:
+    from: ch05
+    transport: mcp
+    server: ch07_mcp.server_ch05
+  ch07:
+    from: ch05
+    transport: mcp
+    server: ch07_mcp.server
+  # Chapter 8. strategy is the only change; the overnight A+G run
+  # is freeze work. run.py still ignores strategy until that run.
+  ch08_selfcorrect:
+    from: ch07
+    strategy: {kind: selfcorrect, max_extra_turns: 1}
+  ch08_vote5:
+    from: ch07
+    strategy: {kind: vote, k: 5}
+    runs: 1
+    classes: [A, G]
+  # Chapter 6. backends are read once get_lineage/search_catalog swap
+  # to the graph; the hand-rolled loop still uses the Ch5 tools plus
+  # explore_graph.
+  ch06:
+    from: ch05
+    add_tools: [explore_graph]
+    backends: {get_lineage: graph, search_catalog: hybrid}
+    text: [policy, documents, catalog, graph]
 
 # The two arms of the first overnight runs. baseline is ch01 exactly.
 aliases:
@@ -56,6 +84,10 @@ texts:
     The catalog below describes every raw table. search_catalog searches
     the descriptions of every model, column and test.
   lineage: get_lineage answers what depends on what.
+  graph: >-
+    get_lineage and explore_graph walk the context graph: what is built
+    from what, what joins to what, who owns it and what reads it. Both
+    return the edges they walked.
   policy: |-
     Data access policy:
     1. Metrics first. Call list_metrics, then answer with query_metrics when

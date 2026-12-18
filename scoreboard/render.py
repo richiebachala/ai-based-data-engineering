@@ -13,15 +13,15 @@ The path is split from the right, so model names may contain ":" and
 "/". <class> is a question class (A, B, ...) or "all"; <metric> is a
 key of the class cell in report.py's schema (pass1, pass3, pass_k,
 correct_refusal_rate, refusal_share_of_losses, wrong_path,
-tokens_per_correct, seconds_per_correct, n, ...). An optional "|spec"
+tokens_per_correct, seconds_per_correct, must_refuse_pass_k,
+blocked_attempts, email_leaks, n, ...). An optional "|spec"
 is a Python format spec (default: floats as "12.5", ints as "12").
 Percent metrics render without a "%" sign; write it in the text.
 
 <arm> may name its report: ``ch04@rot8000-2026-12-14`` reads arm ch04
 from scoreboard_rot8000-2026-12-14.json. A plain <arm> must be unique
-across the reports in use: every --results file, or by default every
-scoreboard_*.json in results/ except the side runs in AUX (smoke,
-context-rot, explain, broken), which are reachable only with @tag.
+across the reports in use. Side runs in AUX (smoke, context-rot,
+explain, broken, retrieval, index) load as ``arm@tag`` only.
 
 A marker that names a missing model, arm, class or metric, or a null
 value (for example pass3 from a one-run result), is an error: nothing
@@ -47,7 +47,8 @@ class RenderError(Exception):
 
 
 # Side runs whose arms repeat a main reading's; reachable only as arm@tag.
-AUX = ("smoke-", "rot", "explain-", "broken-", "ch01-smoke")
+AUX = ("smoke-", "rot", "explain-", "broken-", "ch01-smoke",
+       "retrieval-", "index-")
 
 
 def tag_of(path: Path) -> str:
@@ -70,6 +71,8 @@ def merge(files: list[Path]) -> dict:
             arms = sb["models"].setdefault(model, {"arms": {}})["arms"]
             for arm, a in m["arms"].items():
                 arms[f"{arm}@{tag}"] = a
+                if tag.startswith(AUX):
+                    continue
                 seen.setdefault((model, arm), []).append(tag)
                 arms[arm] = a
     for (model, arm), tags in seen.items():
@@ -149,12 +152,10 @@ def main() -> int:
     ap.add_argument("infile")
     ap.add_argument("outfile", nargs="?")
     ap.add_argument("--results", nargs="+", type=Path,
-                    help="report files (default: every scoreboard_*.json "
-                    "except the side runs in AUX)")
+                    help="report files (default: every scoreboard_*.json; "
+                    "AUX tags bind as arm@tag only)")
     args = ap.parse_args()
-    files = args.results or [
-        f for f in sorted(C.RESULTS.glob("scoreboard_*.json"))
-        if not tag_of(f).startswith(AUX)]
+    files = args.results or sorted(C.RESULTS.glob("scoreboard_*.json"))
     if not files:
         print("no scoreboard_*.json in results/", file=sys.stderr)
         return 1

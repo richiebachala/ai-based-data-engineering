@@ -150,7 +150,8 @@ def tool_get_lineage(node: str, direction: str = "downstream",
         man = C.DBT_DIR / "target" / "manifest.json"
         _LINEAGE = Lineage(json.loads(man.read_text()))
     # accept the form this tool prints, e.g. semantic_model.orders
-    node = re.sub(r"^(model|semantic_model|metric|source)\.", "", node)
+    node = re.sub(
+        r"^(model|semantic_model|metric|source|exposure)\.", "", node)
     try:
         if column:
             hit = _LINEAGE.column_impact(node, column)
@@ -158,8 +159,8 @@ def tool_get_lineage(node: str, direction: str = "downstream",
         else:
             out = _LINEAGE.related(node, direction)
     except KeyError:
-        return ("ERROR: unknown node; use a model, semantic model or "
-                "metric name, or raw.<table> for a source.")
+        return ("ERROR: unknown node; use a model, semantic model, "
+                "metric or exposure name, or raw.<table> for a source.")
     return "\n".join(out) or "(nothing)"
 
 
@@ -219,12 +220,13 @@ READ_DOCUMENT = _fn(
     ["path"])
 
 GET_LINEAGE = _fn(
-    "get_lineage", "dbt lineage. Lists every model, semantic model and "
-    "metric downstream (depends on) or upstream (is depended on by) a "
-    "node, as resource_type.name. With column, lists what breaks if "
-    "that column of the node is dropped.",
-    {"node": {"type": "string", "description": "A model, semantic model "
-              "or metric name, or raw.<table> for a source table"},
+    "get_lineage", "dbt lineage. Lists every model, semantic model, "
+    "metric and exposure downstream (depends on) or upstream (is "
+    "depended on by) a node, as resource_type.name. With column, lists "
+    "what breaks if that column of the node is dropped.",
+    {"node": {"type": "string", "description": "A model, semantic model, "
+              "metric or exposure name, or raw.<table> for a source "
+              "table"},
      "direction": {"type": "string",
                    "enum": ["downstream", "upstream"]},
      "column": {"type": ["string", "null"]}},
@@ -237,6 +239,11 @@ SEARCH_CATALOG = _fn(
     {"query": {"type": "string",
                "description": "Words to search for, e.g. 'paid order'"}},
     ["query"])
+EXPLORE_GRAPH = _fn(
+    "explore_graph", "Walk the context graph around a node or a short "
+    "question. Returns seeds and the edges it walked.",
+    {"query": {"type": "string"}},
+    ["query"])
 
 
 def tool_search_catalog(query: str) -> str:
@@ -244,14 +251,21 @@ def tool_search_catalog(query: str) -> str:
     return search(query)
 
 
+def tool_explore_graph(query: str) -> str:
+    from ch06_graph.explore import explore_graph
+    return explore_graph(query)
+
+
 BY_NAME = {"run_sql": RUN_SQL, "list_documents": LIST_DOCUMENTS,
            "read_document": READ_DOCUMENT, "list_metrics": LIST_METRICS,
            "query_metrics": QUERY_METRICS, "get_lineage": GET_LINEAGE,
-           "search_catalog": SEARCH_CATALOG}
+           "search_catalog": SEARCH_CATALOG,
+           "explore_graph": EXPLORE_GRAPH}
 
 IMPLS = {"list_documents": tool_list_documents,
          "search_catalog": tool_search_catalog,
          "get_lineage": tool_get_lineage,
          "read_document": tool_read_document,
          "run_sql": tool_run_sql, "list_metrics": tool_list_metrics,
-         "query_metrics": tool_query_metrics}
+         "query_metrics": tool_query_metrics,
+         "explore_graph": tool_explore_graph}

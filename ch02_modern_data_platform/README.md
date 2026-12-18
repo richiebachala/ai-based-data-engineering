@@ -5,7 +5,8 @@
 
 | File | Description |
 |------|-------------|
-| `iceberg_time_travel.sql` | Iceberg DDL (Snowflake-managed table; Spark-owned Open Catalog table + Snowflake reference), snapshot list, time travel by timestamp and `AT (VERSION =>)`, retention tag, catalog query with owner + privacy tag |
+| `three_engines.py` | Listing 2-1: count `raw.iot_telemetry` from Trino, PyIceberg and DuckDB |
+| `iceberg_time_travel.sql` | Listings 2-2 and 2-3: scratch `sandbox.telemetry` snapshots and `ADD COLUMN` (Trino) |
 | `lineage_openlineage.py` | OpenLineage 1.x (`event_v2`) emission for ingestion, transformation and failure events |
 | `build_capability_index.py` | Generates `capabilities.yml` from dbt's `manifest.json` (`config.meta.capability`); fails CI on missing fields or unknown semantic models |
 | `capabilities.yml` | Example generated capability index (model routing; do not edit by hand) |

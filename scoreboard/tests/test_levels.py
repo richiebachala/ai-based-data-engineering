@@ -106,5 +106,7 @@ class RenderMerge(unittest.TestCase):
             both = render.merge([a, b])
             self.assertEqual(render.render(
                 "{{sb:m/ch04@rot8000-x/A/pass3}}", both), "60.0")
-            with self.assertRaises(render.RenderError):
-                render.render("{{sb:m/ch04/A/pass3}}", both)
+            # AUX tags (rot*) bind as arm@tag only, so plain ch04 stays
+            # the main report.
+            self.assertEqual(render.render("{{sb:m/ch04/A/pass3}}", both),
+                             "70.0")

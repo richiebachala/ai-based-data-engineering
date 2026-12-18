@@ -1,0 +1,23 @@
+# Author-labelled catalog retrieval set (Chapter 6). Unlike scoreboard
+# truths, these expected names are written by hand against context.catalog.
+queries:
+  - {query: paying customers, expect: raw.erp_orders.status}
+  - {query: personal data email, expect: raw.erp_customers.contact_email}
+  - {query: null timestamps in the IoT feed, expect: raw.iot_telemetry.event_timestamp}
+  - {query: sales region NA EMEA, expect: raw.erp_customers.region}
+  - {query: Gold Silver Bronze account, expect: raw.crm_accounts.tier}
+  - {query: warehouse stock, expect: raw.erp_inventory.warehouse}
+  - {query: OP-Gateway device model, expect: raw.iot_devices.model}
+  - {query: ticket channel chat email phone, expect: raw.support_tickets.channel}
+  - {query: ticket priority URGENT, expect: raw.support_tickets.priority}
+  - {query: customer size band SMB, expect: raw.erp_customers.segment}
+  - {query: temperature telemetry metric, expect: raw.iot_telemetry.metric}
+  - {query: device install date, expect: raw.iot_devices.install_date}
+  - {query: reorder point stock, expect: raw.erp_inventory.reorder_point}
+  - {query: sales rep who owns the account, expect: raw.crm_accounts.account_owner}
+  - {query: when the support ticket was opened, expect: raw.support_tickets.created_at}
+  - {query: order value amount, expect: raw.erp_orders.amount}
+  - {query: date the order was placed, expect: raw.erp_orders.order_date}
+  - {query: billing contact, expect: raw.erp_customers.contact_email}
+  - {query: four team definitions of active customer, expect: active_customer}
+  - {query: PAID orders as revenue, expect: raw.erp_orders.status}

@@ -117,12 +117,13 @@ services:
       retries: 40
       start_period: 20s
 
-  # ---- profile: pipelines (Airflow 3 + OpenLineage -> lineage.events) ----
-
+  # OpenLineage HTTP -> lineage.events. Lives in core so host-side
+  # dbt-ol can post without the pipelines profile. Host 15000: macOS
+  # AirPlay often holds 5000.
   lineage-receiver:
-    profiles: [pipelines]
     build: ./receivers
     command: ["python", "lineage_receiver.py"]
+    ports: ["15000:5000"]
     depends_on:
       postgres: {condition: service_healthy}
     mem_limit: 128m
@@ -131,6 +132,8 @@ services:
              "import urllib.request as u; u.urlopen('http://localhost:5000')"]
       interval: 5s
       retries: 20
+
+  # ---- profile: pipelines (Airflow 3 + OpenLineage -> lineage.events) ----
 
   airflow-db-setup:
     profiles: [pipelines]

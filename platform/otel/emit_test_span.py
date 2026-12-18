@@ -3,8 +3,8 @@
     pip install opentelemetry-sdk opentelemetry-exporter-otlp-proto-http
     python platform/otel/emit_test_span.py
 
-Attribute names follow the OpenTelemetry GenAI semantic conventions
-(status: Development at the time of writing).
+Attribute names follow the OpenTelemetry GenAI semantic conventions.
+This smoke does not claim a maturity label for those conventions.
 """
 import time
 

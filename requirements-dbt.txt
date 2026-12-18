@@ -4,3 +4,4 @@
 dbt-core>=1.10,<2
 dbt-trino>=1.10,<2
 dbt-metricflow[dbt-trino]>=0.16,<0.17
+openlineage-dbt>=1.56,<1.57

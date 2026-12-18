@@ -53,6 +53,13 @@ sources:
         description: >-
           The CRM record for each customer, one row per customer.
         columns:
+          - name: customer_id
+            description: Customer key, shared with the ERP account.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('raw', 'erp_customers')
+                    field: customer_id
           - name: tier
             description: Account tier, one of Gold, Silver, Bronze.
           - name: account_owner
@@ -62,6 +69,13 @@ sources:
           The device registry: one row per installed device and the
           customer that owns it.
         columns:
+          - name: customer_id
+            description: Customer that owns the device.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('raw', 'erp_customers')
+                    field: customer_id
           - name: model
             description: >-
               Device model: OP-Sensor-100, OP-Sensor-200, OP-Gateway-X or
@@ -84,6 +98,13 @@ sources:
           Customer support tickets, one row per ticket, created from
           2025-06-01 to 2026-06-30.
         columns:
+          - name: customer_id
+            description: Customer that opened the ticket.
+            data_tests:
+              - relationships:
+                  arguments:
+                    to: source('raw', 'erp_customers')
+                    field: customer_id
           - name: created_at
             description: Date the ticket was opened.
           - name: priority
