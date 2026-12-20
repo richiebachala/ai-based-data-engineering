@@ -12,7 +12,8 @@ retry:
   timeout_seconds: 900
   checks:
     - type: shell
-      command: python -m ch09_coding_agents.verify
+      command: python -m ch09_coding_agents.verify --require-change
   on_failure: >-
-    python -m ch09_coding_agents.verify > .agent/last_failure.txt 2>&1
+    python -m ch09_coding_agents.verify --require-change
+    > .agent/last_failure.txt 2>&1
     || true

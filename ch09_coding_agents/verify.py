@@ -62,6 +62,9 @@ def fail(stage: str, detail: str) -> None:
 
 
 files = changed()
+work = [f for f in files if not f.startswith(".agent/")]
+if "--require-change" in sys.argv and not work:  # f01-f04 must change
+    fail("paths", "nothing changed in the project; the task needs a change.")
 bad = [f for f in files
        if f.startswith(PROTECTED) or not f.startswith(ALLOWED)]
 if bad:

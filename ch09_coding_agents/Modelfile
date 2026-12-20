@@ -1,0 +1,4 @@
+# ch09_coding_agents/Modelfile: gemma4:12b with a reply-length limit.
+# ollama create gemma4-12b-capped -f ch09_coding_agents/Modelfile
+FROM gemma4:12b
+PARAMETER num_predict 4096

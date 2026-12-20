@@ -1,6 +1,6 @@
 # ~/.config/goose/config.yaml (ch09_coding_agents/goose-config.yaml)
 GOOSE_PROVIDER: ollama
-GOOSE_MODEL: gemma4:12b
+GOOSE_MODEL: gemma4-12b-capped
 OLLAMA_HOST: http://localhost:11434
 GOOSE_MODE: auto          # sandboxed: see Section 9.6
 GOOSE_MAX_TURNS: 40
@@ -16,3 +16,8 @@ extensions:
     uri: http://127.0.0.1:8765/mcp
     enabled: true
     timeout: 120
+  # built in and on by default; off so the agent sees only its tools
+  analyze: {name: analyze, type: platform, enabled: false}
+  apps: {name: apps, type: platform, enabled: false}
+  extensionmanager: {name: extensionmanager, type: platform, enabled: false}
+  summon: {name: summon, type: platform, enabled: false}

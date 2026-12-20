@@ -7,6 +7,7 @@ patch and decides whether to apply it.
 | File | What it is | Book |
 |---|---|---|
 | `goose-config.yaml` | Goose config: Ollama model, the developer tools, the Chapter 7 data server | Listing 9-1 |
+| `Modelfile` | `gemma4:12b` with a 4,096-token reply limit (`gemma4-12b-capped`) | Section 9.2 |
 | `../AGENTS.md` | The project rules Goose reads at session start | Listing 9-4 |
 | `../.agents/skills/opspulse-dbt-conventions/` | The dbt conventions skill and its scaffold script | Listing 9-5 |
 | `anti_patterns.py` | SQL anti-pattern checks (`= NULL`, integer division, `select *`) | Listing 9-6 |
@@ -22,7 +23,9 @@ You need the stack from Chapter 2 running and these four things:
 
 1. Ollama with `gemma4:12b` and a 32,768-token context. Set
    `OLLAMA_CONTEXT_LENGTH=32768` before Ollama starts. The book's runs
-   use that context.
+   use that context. Then build the capped tag Goose uses:
+   `ollama create gemma4-12b-capped -f ch09_coding_agents/Modelfile`.
+   Goose's own `GOOSE_MAX_TOKENS` does not limit Ollama's replies.
 2. Goose 1.63 (`brew install block-goose-cli` on macOS). Copy
    `goose-config.yaml` to `~/.config/goose/config.yaml`, or set
    `GOOSE_PATH_ROOT` to keep a separate Goose home for the book.
