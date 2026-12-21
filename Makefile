@@ -48,4 +48,4 @@ gates:
 gate:
 	"$(PY)" -m scoreboard.gates check \
 	  --report scoreboard/results/scoreboard_$(TAG).json \
-	  $(if $(ARM),--arm $(ARM))
+	  $(if $(ARM),--arm $(ARM)) $(if $(FROM),--from $(FROM))

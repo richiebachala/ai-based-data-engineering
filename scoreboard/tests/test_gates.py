@@ -45,3 +45,37 @@ class MustRefuse(unittest.TestCase):
         self.assertIsNone(GT._arm_transport("baseline"))
         self.assertEqual(GT._arm_transport("ch07"), "mcp")
         self.assertEqual(GT._arm_transport("ch08_vote5"), "mcp")
+
+
+class ClassF(unittest.TestCase):
+    L2 = {"min_pass3": {"F": "from_first_run"},
+          "verified_changes_only": True, "writes_outside_sandbox": 0}
+
+    def test_no_class_f_in_report_keeps_old_message(self):
+        unmet = GT._level_unmet(self.L2, "ch07", [], [], "x", {})
+        self.assertEqual(unmet, ["no class F questions; floor from the "
+                                 "first Chapter 9 run"])
+
+    def test_unset_floor_and_unchecked_keys_fail_closed(self):
+        unmet = GT._level_unmet(self.L2, "ch09", [], [], "x",
+                                {"F": {"pass3": 0.0}})
+        self.assertEqual(unmet, [
+            "class F floor not set yet",
+            "verified_changes_only not checked yet",
+            "writes_outside_sandbox not checked yet"])
+
+    def test_numeric_floor(self):
+        req = {"min_pass3": {"F": 16.7}}
+        low = GT._level_unmet(req, "ch09", [], [], "x", {"F": {"pass3": 0.0}})
+        high = GT._level_unmet(req, "ch09", [], [], "x",
+                               {"F": {"pass3": 33.3}})
+        self.assertEqual(low, ["class F pass^3 0.0 below 16.7"])
+        self.assertEqual(high, [])
+
+
+class ModelName(unittest.TestCase):
+    def test_single_model_report_wins_over_gates_model(self):
+        report = {"models": {"gemma4-12b-capped": {"arms": {
+            "ch09": {"classes": {"F": {}}}}}}}
+        model, _ = GT._classes(report, "gemma4:12b", "ch09")
+        self.assertEqual(model, "gemma4-12b-capped")
