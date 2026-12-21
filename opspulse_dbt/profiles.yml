@@ -20,5 +20,5 @@ opspulse:
       port: 8080
       http_scheme: http
       database: opspulse
-      schema: analytics
+      schema: analytics_agent   # models with no +schema land here
       threads: 4
