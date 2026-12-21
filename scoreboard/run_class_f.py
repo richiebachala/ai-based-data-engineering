@@ -35,6 +35,9 @@ def sandbox_root(out: Path) -> Path:
 def keep_and_remove(work: Path, out: Path) -> None:
     """Copy the episode record and patch into out/, then drop the worktree
     and its agent/* branch. The Goose session stays in out/goose."""
+    root = sandbox_root(out).resolve()
+    if work.resolve().parent != root:  # never the main checkout
+        return
     name = work.name
     if (work / ".agent").is_dir():
         shutil.copytree(work / ".agent", out / "agent" / name,
@@ -211,7 +214,7 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
     })
     if drill:
         inject_drill(drill)
-    start = time.monotonic()
+    start, started = time.monotonic(), time.time()
     proc = subprocess.Popen(
         ["bash", "ch09_coding_agents/sandbox.sh", q["id"]],
         cwd=str(CODE), env=env, stdout=subprocess.PIPE,
@@ -226,8 +229,12 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
     else:
         stopped = None
     seconds = time.monotonic() - start
-    work = Path((stdout or "").strip().splitlines()[-1] if stdout.strip()
-                else "")
+    lines = (stdout or "").strip().splitlines()
+    work = Path(lines[-1]) if lines else Path("/nonexistent")
+    if not work.is_dir():  # killed before sandbox.sh printed its path
+        for stray in sandbox_root(out).glob(f"{q['id']}-*"):
+            if stray.is_dir() and stray.stat().st_mtime >= started - 1:
+                keep_and_remove(stray, out)
     result = None
     if work.is_dir() and (work / ".agent" / "result.json").exists():
         raw = (work / ".agent" / "result.json").read_text()

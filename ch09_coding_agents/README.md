@@ -15,7 +15,7 @@ patch and decides whether to apply it.
 | `sqlcheck.py` | The Chapter 7 SQL guard, applied to compiled dbt SQL | Section 9.5 |
 | `sandbox.sh` | One episode: worktree, Goose run, commit, patch | Listing 9-11 |
 | `drill_server.py` | The Chapter 7 data server, reading a drill namespace | Section 9.7 |
-| `tasks/` | Goose recipes for the class F tasks (`f01`, `f05` so far) | Listing 9-2, Table 9-2 |
+| `tasks/` | Goose recipes for the class F tasks `f01`–`f06` | Listing 9-2, Table 9-2 |
 
 ## Before you start
 
@@ -98,7 +98,26 @@ Goose with `--no-session`. Remove a worktree when you are done with it:
 
 ```bash
 git worktree remove ../sandbox/<task>-<stamp>
+git branch -D agent/<task>-<stamp>
 ```
+
+## The class F run (Listing 9-13)
+
+```bash
+.venv/bin/python -u -m scoreboard.run_class_f --tag ch09f-<date> \
+  --runs 3 --arms ch09 ch09_bare --models gemma4-12b-capped
+.venv/bin/python -m scoreboard.report \
+  --questions scoreboard/tasks_f.yaml \
+  --episodes scoreboard/results/episodes_ch09f-<date>.jsonl \
+  --out scoreboard/results/scoreboard_ch09f-<date>.json
+```
+
+The drilled tasks also need `ch09_coding_agents.drill_server` on port
+8766. The runner puts each worktree under `$OPSPULSE_SANDBOX_ROOT` (the
+system temp folder if unset), outside the repository. After grading it
+copies `.agent/` and the patch into
+`scoreboard/results/listings_<tag>/` and removes the worktree and its
+branch; the Goose sessions stay in `listings_<tag>/goose/`.
 
 One caveat: time episodes only while nothing else uses Ollama. A second
 client on the same server makes Goose wait on its 10-minute request
