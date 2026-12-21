@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "date": "2026-12-20",
+  "questions": "tasks_f.yaml",
+  "episodes": "episodes_ch09f-smoke-2026-12-20.jsonl",
+  "settings": {
+    "runs": 1,
+    "arms": [
+      "ch09"
+    ],
+    "caps": {
+      "max_turns": 10,
+      "max_output_tokens": 4096,
+      "request_timeout_s": 300,
+      "episode_budget_s": 600,
+      "trino_timeout": "60s"
+    }
+  },
+  "models": {
+    "gemma4-12b-capped": {
+      "settings": {
+        "model": "gemma4-12b-capped",
+        "base_url": "http://localhost:11434/v1",
+        "ollama": "ollama version is 0.40.21",
+        "context_length": "32768",
+        "kv_cache_type": "q8_0",
+        "flash_attention": "1",
+        "quantization": "nvfp4",
+        "temperature": "model default",
+        "max_output_tokens": 4096,
+        "request_timeout_s": 300,
+        "episode_budget_s": 600,
+        "trino_timeout": "60s",
+        "max_turns": 10
+      },
+      "arms": {
+        "ch09": {
+          "classes": {
+            "F": {
+              "n": 2,
+              "questions": 2,
+              "k": 1,
+              "pass1": 0.0,
+              "pass3": null,
+              "pass_k": 0.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": null,
+              "seconds_per_correct": null,
+              "no_answer": 0,
+              "reasons": {
+                "nothing_changed": 1,
+                "parse": 1
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "all": {
+              "n": 2,
+              "questions": 2,
+              "k": 1,
+              "pass1": 0.0,
+              "pass3": null,
+              "pass_k": 0.0,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": null,
+              "seconds_per_correct": null,
+              "no_answer": 0,
+              "reasons": {
+                "nothing_changed": 1,
+                "parse": 1
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
