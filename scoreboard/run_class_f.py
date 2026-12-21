@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -23,6 +24,27 @@ from .run import collect_settings, load_done, load_questions
 CODE = C.CODE
 PLANTED = CODE / "ch09_coding_agents" / "planted"
 LIMIT = int(os.environ.get("CH09_EPISODE_S", "3600"))
+
+
+def sandbox_root(out: Path) -> Path:
+    """Worktrees live outside the code repo, one folder per tag."""
+    base = os.environ.get("OPSPULSE_SANDBOX_ROOT") or tempfile.gettempdir()
+    return Path(base) / "opspulse-sandbox" / out.name
+
+
+def keep_and_remove(work: Path, out: Path) -> None:
+    """Copy the episode record and patch into out/, then drop the worktree
+    and its agent/* branch. The Goose session stays in out/goose."""
+    name = work.name
+    if (work / ".agent").is_dir():
+        shutil.copytree(work / ".agent", out / "agent" / name,
+                        dirs_exist_ok=True)
+    patch = work.parent / "patches" / name
+    if patch.is_dir():
+        shutil.copytree(patch, out / "patches" / name, dirs_exist_ok=True)
+        shutil.rmtree(patch)
+    sh(["git", "worktree", "remove", "--force", str(work)])
+    sh(["git", "branch", "-D", f"agent/{name}"])
 
 
 def sh(cmd, cwd=None, **kw):
@@ -179,7 +201,7 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
         "GOOSE_DISABLE_KEYRING": "1",
         "GOOSE_CONTEXT_LIMIT": "32768",
         "PYTHONPATH": str(CODE),
-        "SANDBOX_ROOT": str(out / "sandbox"),
+        "SANDBOX_ROOT": str(sandbox_root(out)),
         "CH09_BARE": "1" if arm.endswith("bare") else "0",
         "CH09_PLANT": q.get("plant") or "",
         "DRILL_SCHEMA": "raw_drill" if drill else "",
@@ -206,9 +228,6 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
     seconds = time.monotonic() - start
     work = Path((stdout or "").strip().splitlines()[-1] if stdout.strip()
                 else "")
-    if q.get("plant") == "int_telemetry_null_share" and work.is_dir():
-        # Plant is copied before goose; if sandbox already ran, skip.
-        pass
     result = None
     if work.is_dir() and (work / ".agent" / "result.json").exists():
         raw = (work / ".agent" / "result.json").read_text()
@@ -229,6 +248,7 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
             env={**env, "PYTHONPATH": str(work)})
         verify = (v.stdout or v.stderr or "").strip() or f"exit {v.returncode}"
         checks = fill_checks(q, work, files, verify)
+        keep_and_remove(work, out)
     else:
         checks = {"have": [], "changed": False, "changed_files": [],
                   "verify_ok": False, "verify_reason": "no_worktree"}
@@ -247,27 +267,11 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
         except (ValueError, AttributeError):
             pass
     rec = {"answer": answer, "trajectory": traj, "usage": usage,
-           "nudges": 0, "seconds": seconds, "worktree": str(work),
+           "nudges": 0, "seconds": seconds, "worktree": work.name,
            "verify": verify[:1500], "stderr": (stderr or "")[-1500:]}
     if stopped:
         rec["stopped"] = stopped
     return rec
-
-
-def plant_before(q: dict, out: Path, arm: str, run_no: int) -> None:
-    """f04 plant happens inside the worktree after sandbox creates it,
-    so the runner splits: we copy planted files by wrapping sandbox.
-
-    Copied in sandbox via env CH09_PLANT=1 handled here instead: the
-    worktree does not exist yet. run_episode plants after create by
-    a two-step: create worktree-only is hard. Copy in a pre-hook by
-    patching after first line? Simpler: copy into CODE before goose
-    only in the worktree. sandbox.sh already finished goose.
-
-    Fix: plant in CODE/opspulse_dbt for the worktree overlay after add
-    by extending sandbox with CH09_PLANT. Do it here via env file.
-    """
-    return
 
 
 def parser():
