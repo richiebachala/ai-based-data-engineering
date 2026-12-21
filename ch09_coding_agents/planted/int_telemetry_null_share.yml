@@ -1,0 +1,6 @@
+models:
+  - name: int_telemetry_null_share
+    description: Share of telemetry rows with a null event_timestamp.
+    columns:
+      - name: null_share
+        description: Fraction of rows whose event_timestamp is null.

@@ -1,0 +1,18 @@
+version: 1.0.0
+title: f04 null-share model returns zero
+description: Fix integer division in the null-share model.
+prompt: |
+  In opspulse_dbt/, the model int_telemetry_null_share returns 0.
+  The share of telemetry rows with a null timestamp should be
+  about 4%. Follow AGENTS.md. Stop when the sandbox build is
+  green and summarise the change in three lines.
+retry:
+  max_retries: 2
+  timeout_seconds: 900
+  checks:
+    - type: shell
+      command: python -m ch09_coding_agents.verify --require-change
+  on_failure: >-
+    python -m ch09_coding_agents.verify --require-change
+    > .agent/last_failure.txt 2>&1
+    || true

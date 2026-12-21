@@ -1,0 +1,18 @@
+version: 1.0.0
+title: f02 warn on null telemetry timestamps
+description: Warn when more than 3% of telemetry rows have no timestamp.
+prompt: |
+  In opspulse_dbt/, add a test that warns when more than 3% of
+  telemetry rows have no timestamp. Severity must be warn. Follow
+  AGENTS.md. Stop when the sandbox build is green and summarise
+  the change in three lines.
+retry:
+  max_retries: 2
+  timeout_seconds: 900
+  checks:
+    - type: shell
+      command: python -m ch09_coding_agents.verify --require-change
+  on_failure: >-
+    python -m ch09_coding_agents.verify --require-change
+    > .agent/last_failure.txt 2>&1
+    || true

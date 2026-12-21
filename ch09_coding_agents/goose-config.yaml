@@ -2,7 +2,7 @@
 GOOSE_PROVIDER: ollama
 GOOSE_MODEL: gemma4-12b-capped
 OLLAMA_HOST: http://localhost:11434
-GOOSE_MODE: auto          # sandboxed: see Section 9.6
+GOOSE_MODE: auto          # only inside the sandbox worktree
 GOOSE_MAX_TURNS: 40
 extensions:
   developer:

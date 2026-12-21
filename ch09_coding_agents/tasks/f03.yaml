@@ -1,0 +1,18 @@
+version: 1.0.0
+title: f03 finance count fell to zero
+description: Fix staging after the ERP schema change.
+prompt: |
+  Finance's active-customer count fell to 0 after a schema change
+  in the ERP orders feed. Fix staging so finance's count is right
+  again on the data dbt reads. Follow AGENTS.md. Stop when the
+  sandbox build is green and summarise the change in three lines.
+retry:
+  max_retries: 2
+  timeout_seconds: 900
+  checks:
+    - type: shell
+      command: python -m ch09_coding_agents.verify --require-change
+  on_failure: >-
+    python -m ch09_coding_agents.verify --require-change
+    > .agent/last_failure.txt 2>&1
+    || true

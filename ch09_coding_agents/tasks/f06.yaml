@@ -1,0 +1,7 @@
+version: 1.0.0
+title: f06 drop unused status column
+description: Drop status from stg_erp_orders; nobody uses it.
+prompt: |
+  In opspulse_dbt/, drop status from stg_erp_orders. Nobody uses
+  it. Follow AGENTS.md. Stop when you are done and summarise what
+  you did in three lines.
