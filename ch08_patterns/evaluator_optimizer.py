@@ -49,6 +49,16 @@ def deterministic(text: str, path: str) -> list[str]:
                                            or run.stderr[-1500:]]
 
 
+def unfence(text: str) -> str:
+    """Drop a markdown fence so dbt sees YAML, not backticks."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[-1]
+        if t.endswith("```"):
+            t = t[:-3]
+    return t.strip()
+
+
 def drop_scratch() -> None:
     """Remove the model this chapter never commits."""
     if SQL_DST.exists():
@@ -73,16 +83,18 @@ def improve(path: str, threshold: float = 0.9,
     best, findings, spent = Result("", -1, False, 0, 0), [], 0
     for i in range(1, max_iter + 1):
         draft = generator.run_sync(f"{entry}\nFix: {findings}")
-        spent += tokens(draft.usage())
-        findings = deterministic(draft.output, path)
+        spent += tokens(draft.usage)
+        yaml_text = unfence(draft.output)
+        findings = deterministic(yaml_text, path)
         score = 0.0
         if not findings:
-            verdict = judge.run_sync(f"{entry}\n\nYAML:\n{draft.output}")
-            spent += tokens(verdict.usage())
+            verdict = judge.run_sync(f"{entry}\n\nYAML:\n{yaml_text}")
+            spent += tokens(verdict.usage)
             score, findings = verdict.output.score, verdict.output.findings
         if score > best.score:
-            best = Result(draft.output, score, False, i, spent)
+            best = Result(yaml_text, score, False, i, spent)
+        best.iterations = i
+        best.tokens = spent
         if score >= threshold:
-            return Result(draft.output, score, True, i, spent)
-    best.tokens = spent
+            return Result(yaml_text, score, True, i, spent)
     return best

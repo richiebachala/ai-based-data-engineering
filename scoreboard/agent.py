@@ -62,7 +62,7 @@ def load_levels(path=LEVELS_FILE) -> dict[str, dict]:
         base = resolve(lv["from"]) if lv.get("from") else {
             "names": [], "text_keys": [], "context": "raw_tables",
             "company_definition": None, "transport": None,
-            "strategy": None, "classes": None}
+            "strategy": None, "classes": None, "runs": None}
         names = list(lv.get("tools") or base["names"])
         names += [t for t in lv.get("add_tools") or [] if t not in names]
         arm = {"names": names,
@@ -72,7 +72,8 @@ def load_levels(path=LEVELS_FILE) -> dict[str, dict]:
                                             base["company_definition"]),
                "transport": lv.get("transport", base.get("transport")),
                "strategy": lv.get("strategy", base.get("strategy")),
-               "classes": lv.get("classes", base.get("classes"))}
+               "classes": lv.get("classes", base.get("classes")),
+               "runs": lv.get("runs", base.get("runs"))}
         arm["tools"] = [T.BY_NAME[n] for n in names] + [T.SUBMIT]
         arm["text"] = "\n".join(texts[k] for k in arm["text_keys"]) \
             if any(k.startswith("policy") for k in arm["text_keys"]) \

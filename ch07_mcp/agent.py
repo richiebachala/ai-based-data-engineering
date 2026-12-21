@@ -37,9 +37,11 @@ class Answer(BaseModel):
                             "sentence")
 
 
-def make_agent(system: str, url: str = MCP_URL):
+def make_agent(system: str, url: str = MCP_URL,
+               model_name: str | None = None):
     model = OpenAIChatModel(
-        C.MODELS[0], provider=OllamaProvider(base_url=C.BASE_URL))
+        model_name or C.MODELS[0],
+        provider=OllamaProvider(base_url=C.BASE_URL))
     return Agent(
         model, system_prompt=system,
         toolsets=[MCPToolset(url, tool_error_behavior="failed")],
@@ -96,7 +98,7 @@ def run_scoreboard_episode(model: str, arm: str, question: str,
     import time
     start = time.monotonic()
     system = system_for(arm, tables)
-    agent = make_agent(system)
+    agent = make_agent(system, model_name=model)
     try:
         result = asyncio.run(run_episode(agent, question))
         out = result.output

@@ -53,8 +53,8 @@ levels:
     from: ch05
     transport: mcp
     server: ch07_mcp.server
-  # Chapter 8. strategy is the only change; the overnight A+G run
-  # is freeze work. run.py still ignores strategy until that run.
+  # Chapter 8. strategy is the only change. run.py honours
+  # strategy.kind selfcorrect / vote.
   ch08_selfcorrect:
     from: ch07
     strategy: {kind: selfcorrect, max_extra_turns: 1}

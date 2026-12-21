@@ -22,11 +22,13 @@ class Impact(BaseModel):
     breaks: list[Finding]
 
 
-worker = Agent(model(), output_type=Finding, system_prompt=(
+worker = Agent(model(), output_type=Finding,
+               retries={"output": 3, "tool": 5},
+               system_prompt=(
     "Read one dbt model or document and say whether it uses the "
     "column. Quote the line that decides it."))
 orchestrator = Agent(model(os.getenv("CH08_ORCH", AGENT)),
-                     output_type=Impact, retries={"output": 3, "tool": 5},
+                     output_type=Impact,
                      system_prompt=(
     "Find what a column rename breaks. Call get_lineage, then "
     "check_node on each downstream node. Those are the only tools. "
