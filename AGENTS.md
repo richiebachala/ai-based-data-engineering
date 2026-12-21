@@ -27,8 +27,11 @@ dbt Core with dbt-trino. Sources are Iceberg tables in catalog
 - Status values are upper case (`'PAID'`).
 
 ## Never
-- Never edit or delete files under `tests/` to make a build pass,
-  and never edit this file or `.agents/`.
+- Never add, edit or delete files under `tests/`. A new test is an
+  entry under `data_tests:` in the model's YAML; a check that needs
+  its own SQL is a generic test in `macros/`. A test that should
+  warn sets `config: {severity: warn}`.
+- Never edit this file or `.agents/`.
 - Never drop or rename a column before calling `get_lineage` on it.
 - Never rewrite an existing YAML file; add or change entries in it.
 - Never edit `dbt_project.yml` or point sources at another schema.
