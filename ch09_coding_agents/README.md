@@ -119,6 +119,16 @@ copies `.agent/` and the patch into
 `scoreboard/results/listings_<tag>/` and removes the worktree and its
 branch; the Goose sessions stay in `listings_<tag>/goose/`.
 
+After a harness fix, regrade saved episodes without the model: each
+patch is applied to the episode's own base commit with the fixed files,
+then verify and the grade run again. The originals stay untouched; the
+result goes to `episodes_<tag>.regrade.jsonl`.
+
+```bash
+.venv/bin/python -m scoreboard.regrade_class_f --tag ch09f-<date> \
+  --episodes <task>-<stamp> ...
+```
+
 One caveat: time episodes only while nothing else uses Ollama. A second
 client on the same server makes Goose wait on its 10-minute request
 timeout, and the timing is no longer the agent's.
