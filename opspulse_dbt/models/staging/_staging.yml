@@ -14,7 +14,9 @@ models:
     columns:
       - name: mentions_firmware_rollback
         description: >-
-          True when the body mentions a firmware rollback: it contains
+          A column of staging.stg_support_tickets; raw.support_tickets
+          does not have it. True when the body mentions a firmware
+          rollback: it contains
           "firmware" and "rollback", "roll back", "rolled back" or
           "rolling back", in any case. Count these rows to answer how
           many tickets mention a firmware rollback; do not search the
