@@ -28,6 +28,7 @@ Code repository for the Packt book *AI-Based Data Engineering*.
 | `ch07_mcp_tools` | Chapter 7 | MCP servers: catalog, analytics, operations |
 | `ch08_ingestion` | Chapter 8 | Profiling, document extraction, documentation pipeline |
 | `ch09_coding_agents` | Chapter 9 | Coding agents: Goose in a sandbox worktree, verify checks, drills |
+| `ch10_ingestion` | Chapter 10 | Profiling, PyIceberg micro-batches, Docling contracts, two-reader extraction, ticket audit, catalog tags |
 | `ch10_orchestration` | Chapter 10 | Triage DAG, idempotency, approval gates |
 | `ch11_observability` | Chapter 11 | Evals, tracing, drift detection, cost governance |
 | `ch12_governance` | Chapter 12 | Content scanning, masking, stewardship workflow |
