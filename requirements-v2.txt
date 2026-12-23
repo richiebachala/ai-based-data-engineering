@@ -13,3 +13,5 @@ ollama>=0.4             # needed by deepeval's OllamaModel
 sqlglot>=30.40          # Ch7 SQL guard (Trino dialect); tested 30.40
 networkx>=3.4           # Ch6 Louvain communities and impact oracle; tested 3.7
 pgvector>=0.3,<1        # Ch6 Python client for pgvector; tested 0.5.1
+reportlab>=4,<5         # Ch10 contract PDFs (BSD); tested 4.5.1
+pypdf>=5,<7             # Ch10 checks the PDFs carry the manifest values; tested 6.21.4

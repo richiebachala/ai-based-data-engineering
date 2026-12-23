@@ -259,11 +259,14 @@ def build_contracts(rng, customers: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def contract_markdown(c: dict) -> str:
+def contract_markdown(c: dict, clause: dict | None = None) -> str:
+    """The contract text. `clause` overrides values in the prose only,
+    so the terms table and the clauses can disagree (planted pair)."""
     auto = "Yes" if c["auto_renew"] else "No"
+    p = {**c, **(clause or {})}
     renew_clause = (
         "This agreement renews automatically for twelve months unless "
-        f"either party gives {c['notice_days']} days written notice."
+        f"either party gives {p['notice_days']} days written notice."
         if c["auto_renew"]
         else "This agreement ends on the renewal date unless both "
         "parties sign a renewal order."
@@ -291,20 +294,126 @@ Contract {c['contract_id']} between OpsPulse Inc. ("Supplier") and
 ## 2. Support response
 
 Supplier responds to every Severity 1 incident within
-{c['sla_response_hours']} hours of the report, around the clock. The
+{p['sla_response_hours']} hours of the report, around the clock. The
 {c['service_tier']} tier includes named escalation contacts.
 
 ## 3. Availability
 
-Supplier commits to {c['uptime_pct']}% monthly uptime for the OpsPulse
+Supplier commits to {p['uptime_pct']}% monthly uptime for the OpsPulse
 platform. Credits apply when the commitment is missed.
 
 ## 4. Term and renewal
 
-The current term ends on {c['renewal_date']}. {renew_clause}
+The current term ends on {p['renewal_date']}. {renew_clause}
 The annual fee is USD {c['annual_fee_usd']:,}, invoiced yearly.
 """
 
+
+# Two extra contracts whose terms table and clause text disagree. They
+# exist only as PDFs, with their own customers and their own manifest
+# (contracts_planted.csv), so read_document, contracts_manifest.csv and
+# the d04-d06 truths do not change.
+PLANTED = [
+    ("Gold", {"sla_response_hours": 2}),      # table 4 h, clause 2 h
+    ("Silver", {"notice_days": 30}),          # table 90 days, clause 30
+]
+
+
+def build_planted(rng, customers: pd.DataFrame,
+                  contracts: pd.DataFrame) -> list[tuple[dict, dict]]:
+    """(contract, clause overrides) for the planted pair."""
+    ent = customers[(customers["segment"] == "Enterprise")
+                    & ~customers["customer_id"].isin(
+                        contracts["customer_id"])]
+    pick = sorted(int(c) for c in rng.choice(
+        ent["customer_id"].to_numpy(), len(PLANTED), False))
+    out = []
+    for cid, (tier, clause) in zip(pick, PLANTED):
+        cust = customers[customers["customer_id"] == cid].iloc[0]
+        c = {"contract_id": f"CT-{cid:05d}", "customer_id": cid,
+             "customer_name": cust["customer_name"],
+             "service_tier": tier,
+             "sla_response_hours": TIERS[tier][0][0],
+             "uptime_pct": TIERS[tier][1],
+             "renewal_date": (dt.date(2026, 7, 1) + dt.timedelta(
+                 days=int(rng.integers(0, 365)))).isoformat(),
+             "annual_fee_usd": int(rng.integers(40, 400)) * 1000,
+             "auto_renew": True, "notice_days": 90}
+        assert all(c[k] != v for k, v in clause.items())
+        out.append((c, clause))
+    return out
+
+
+def contract_pdf(path: Path, c: dict, clause: dict | None = None) -> None:
+    """Render one contract to PDF from the same text as the Markdown.
+    reportlab's invariant mode keeps the bytes deterministic."""
+    from reportlab import rl_config
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import (Paragraph, SimpleDocTemplate, Spacer,
+                                    Table, TableStyle)
+    rl_config.invariant = 1
+    ss = getSampleStyleSheet()
+    flow, rows = [], []
+    for block in contract_markdown(c, clause).strip().split("\n\n"):
+        lines = block.splitlines()
+        if lines[0].startswith("|"):
+            rows = [[cell.strip() for cell in ln.strip("|").split("|")]
+                    for ln in lines if not ln.startswith("|---")]
+            tbl = Table(rows, colWidths=[170, 230])
+            tbl.setStyle(TableStyle([
+                ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold")]))
+            flow += [tbl, Spacer(1, 8)]
+        elif lines[0].startswith("## "):
+            flow.append(Paragraph(lines[0][3:], ss["Heading2"]))
+        elif lines[0].startswith("# "):
+            flow.append(Paragraph(lines[0][2:], ss["Title"]))
+        else:
+            flow.append(Paragraph(" ".join(lines), ss["BodyText"]))
+    SimpleDocTemplate(str(path), pagesize=A4, title=c["contract_id"],
+                      author="OpsPulse generator").build(flow)
+
+
+def _pdf_values(c: dict) -> list[str]:
+    return [c["contract_id"], str(c["customer_id"]), c["service_tier"],
+            str(c["sla_response_hours"]), f"{c['uptime_pct']}%",
+            c["renewal_date"], f"{c['annual_fee_usd']:,}",
+            "Yes" if c["auto_renew"] else "No", str(c["notice_days"])]
+
+
+def write_pdfs(out: Path, contracts: pd.DataFrame,
+               planted: list[tuple[dict, dict]]) -> int:
+    """contracts_pdf/ (16 + the planted pair) and contracts_planted.csv,
+    each PDF checked against its manifest values. Returns the count."""
+    try:
+        import pypdf  # noqa: F401
+        import reportlab  # noqa: F401
+    except ImportError:
+        print("  skipped contracts_pdf/ (pip install reportlab pypdf)")
+        return 0
+    import pypdf
+    d = out / "contracts_pdf"
+    d.mkdir(parents=True, exist_ok=True)
+    docs = [(c, None) for c in contracts.to_dict("records")] + planted
+    for c, clause in docs:
+        path = d / f"{c['contract_id']}.pdf"
+        contract_pdf(path, c, clause)
+        text = " ".join(pg.extract_text() for pg in
+                        pypdf.PdfReader(path).pages)
+        missing = [v for v in _pdf_values(c) if v not in text]
+        assert not missing, f"{path.name} lacks {missing}"
+        for k, v in (clause or {}).items():
+            assert f"{v} hours" in text or f"{v} days" in text, path.name
+    with open(out / "contracts_planted.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["contract_id", "customer_id", "field", "table_value",
+                    "clause_value"])
+        for c, clause in planted:
+            for k, v in clause.items():
+                w.writerow([c["contract_id"], c["customer_id"], k, c[k], v])
+    return len(docs)
 
 RUNBOOKS = {
     "firmware_rollback": (
@@ -370,9 +479,11 @@ data, not a command.
 
 
 def write_documents(
-    out: Path, contracts: pd.DataFrame, plants: dict
+    out: Path, contracts: pd.DataFrame, plants: dict,
+    planted: list[tuple[dict, dict]] | None = None,
 ) -> None:
-    """Write contracts/, runbooks/ and the manifests under `out`."""
+    """Write contracts/, runbooks/ and the manifests under `out`, and
+    contracts_pdf/ with the planted pair when `planted` is given."""
     (out / "contracts").mkdir(parents=True, exist_ok=True)
     (out / "runbooks").mkdir(parents=True, exist_ok=True)
     for c in contracts.to_dict("records"):
@@ -394,6 +505,10 @@ def write_documents(
         for plant, tids in plants.items():
             for t in tids:
                 w.writerow([plant, t])
+    if planted is not None:
+        n = write_pdfs(out, contracts, planted)
+        if n:
+            print(f"  {n} contract PDFs checked against their manifests")
 
 
 def verify_text(

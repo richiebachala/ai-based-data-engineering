@@ -483,6 +483,8 @@ def _tables(rng) -> dict[str, pd.DataFrame]:
     )
     text.verify_text(support, plants, contracts)
     DOCS["contracts"], DOCS["plants"] = contracts, plants
+    DOCS["planted"] = text.build_planted(
+        np.random.default_rng(text.TEXT_SEED + 2), customers, contracts)
 
     return {
         "ERP_CUSTOMERS": customers,
@@ -831,7 +833,8 @@ def main() -> None:
     rng = np.random.default_rng(SEED)
     tables = _tables(rng)
     docs = Path(args.docs_out)
-    text.write_documents(docs, DOCS["contracts"], DOCS["plants"])
+    text.write_documents(docs, DOCS["contracts"], DOCS["plants"],
+                         DOCS["planted"])
     print(f"  wrote contracts, runbooks and manifests to {docs}")
 
     if args.inject:
