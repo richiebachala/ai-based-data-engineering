@@ -12,6 +12,7 @@ from openai import InternalServerError, OpenAI
 
 from . import config as C
 from . import tools as T
+from . import visibility as V
 
 SYSTEM = """You are the OpsPulse data agent. OpsPulse is a global \
 operational-analytics company. Today is 2026-06-30.
@@ -62,7 +63,7 @@ def load_levels(path=LEVELS_FILE) -> dict[str, dict]:
         base = resolve(lv["from"]) if lv.get("from") else {
             "names": [], "text_keys": [], "context": "raw_tables",
             "company_definition": None, "transport": None,
-            "strategy": None, "classes": None, "runs": None}
+            "strategy": None, "classes": None, "runs": None, "show": []}
         names = list(lv.get("tools") or base["names"])
         names += [t for t in lv.get("add_tools") or [] if t not in names]
         arm = {"names": names,
@@ -73,7 +74,9 @@ def load_levels(path=LEVELS_FILE) -> dict[str, dict]:
                "transport": lv.get("transport", base.get("transport")),
                "strategy": lv.get("strategy", base.get("strategy")),
                "classes": lv.get("classes", base.get("classes")),
-               "runs": lv.get("runs", base.get("runs"))}
+               "runs": lv.get("runs", base.get("runs")),
+               "show": sorted(set(base.get("show") or [])
+                              | set(lv.get("show") or []))}
         arm["tools"] = [T.BY_NAME[n] for n in names] + [T.SUBMIT]
         arm["text"] = "\n".join(texts[k] for k in arm["text_keys"]) \
             if any(k.startswith("policy") for k in arm["text_keys"]) \
@@ -92,8 +95,10 @@ ARMS = {**load_levels(), "semantic": SEMANTIC}
 
 
 @functools.cache
-def context_for(kind: str, padding: int) -> str | None:
-    """The catalog context for ch04+ levels (None = use the raw listing)."""
+def context_for(kind: str, padding: int,
+                show: frozenset = frozenset()) -> str | None:
+    """The catalog context for ch04+ levels (None = use the raw listing).
+    `show` is in the key: the context differs by what the level shows."""
     if kind != "catalog":
         return None
     from .context import catalog_context
@@ -112,7 +117,9 @@ def run_episode(client: OpenAI, model: str, arm: str, question: str,
                 tables: str, max_turns: int | None = None) -> dict:
     cfg = ARMS[arm]
     names = {t["function"]["name"] for t in cfg["tools"]}
-    tables = context_for(cfg.get("context"), C.CONTEXT_PADDING) or tables
+    V.SHOW = frozenset(cfg.get("show") or [])
+    tables = context_for(cfg.get("context"), C.CONTEXT_PADDING,
+                         V.SHOW) or tables
     messages = [
         {"role": "system",
          "content": SYSTEM.format(arm=cfg["text"], tables=tables)},

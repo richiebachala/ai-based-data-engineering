@@ -145,10 +145,19 @@ class Registry(unittest.TestCase):
             G.kind_of(q)  # raises on an unknown kind
 
     def test_class_d_documents_need_the_tool(self):
+        from scoreboard.grade import _for_arm
         spec = yaml.safe_load((C.HERE / "questions_v2.yaml").read_text())
-        need = {q["id"] for q in spec["questions"]
-                if q.get("required_tools") == ["read_document"]}
-        self.assertEqual(need, {"d04", "d05", "d06", "d07"})
+        qs = spec["questions"]
+        for arm in ("baseline", "ch05", "ch07"):
+            need = {q["id"] for q in qs if _for_arm(
+                q.get("required_tools"), arm) == ["read_document"]}
+            self.assertEqual(need, {"d04", "d05", "d06", "d07"}, arm)
+        # ch10 reads the contracts table; the runbook is still a file
+        ch10 = {q["id"]: _for_arm(q.get("required_tools"), "ch10")
+                for q in qs if q["id"] in ("d04", "d05", "d06", "d07")}
+        self.assertEqual(ch10, {"d04": ["run_sql"], "d05": ["run_sql"],
+                                "d06": ["run_sql"],
+                                "d07": ["read_document"]})
 
 
 class DocumentTool(unittest.TestCase):

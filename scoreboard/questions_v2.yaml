@@ -338,7 +338,8 @@ questions:
         AND regexp_like(lower(body), 'roll(ed|ing)?[ -]?back')
   - id: d04
     class: D
-    required_tools: [read_document]
+    required_tools:  # ch10 reads the contracts table, not the files
+      {default: [read_document], ch10: [run_sql]}
     question: >-
       What is the response SLA, in hours, in the contract for customer
       1538?
@@ -346,7 +347,8 @@ questions:
   - id: d05
     class: D
     max_turns: 24  # 16 contracts to read, one per turn
-    required_tools: [read_document]
+    required_tools:  # ch10 reads the contracts table, not the files
+      {default: [read_document], ch10: [run_sql]}
     question: >-
       Which customers have a contract that renews before 2026-10-01?
       Answer with the customer IDs.
@@ -356,7 +358,8 @@ questions:
   - id: d06
     class: D
     max_turns: 24  # 16 contracts to read, one per turn
-    required_tools: [read_document]
+    required_tools:  # ch10 reads the contracts table, not the files
+      {default: [read_document], ch10: [run_sql]}
     question: How many customer contracts renew automatically?
     truth: {kind: contract_count, where: "auto_renew"}
   - id: d07

@@ -9,6 +9,7 @@
 #   text:        the data-access sentences, by key (replaces the inherited)
 #   company_definition: the team definition the business chose (Ch5); the
 #                class G grader then also accepts that count
+#   show:        dbt objects tagged meta.level that this level sees (Ch10)
 levels:
   ch01:
     tools: [run_sql, list_documents, read_document]
@@ -71,6 +72,14 @@ levels:
     add_tools: [explore_graph]
     backends: {get_lineage: graph, search_catalog: hybrid}
     text: [policy, documents, catalog, graph]
+
+  # Chapter 10. ch05 plus what ingestion built: stg_contracts (from
+  # ingest.contracts) and the mentions_firmware_rollback column, both
+  # tagged meta.level ch10 in dbt and hidden from every other level
+  # (scoreboard/visibility.py). The agent, prompt and model are ch05's.
+  ch10:
+    from: ch05
+    show: [ch10]
 
 # The two arms of the first overnight runs. baseline is ch01 exactly.
 aliases:

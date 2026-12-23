@@ -65,6 +65,7 @@ target-drill/
 .venv/
 platform/.local/
 .venv-dbt/
+.venv-docling/
 .user.yml
 scoreboard/results/*.log
 setup/generated/

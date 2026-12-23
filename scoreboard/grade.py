@@ -57,7 +57,8 @@ Trajectory
 ----------
 ``required_tools`` and ``forbidden_tools`` are lists of tool names, or
 ``{arm: [names]}`` when an arm lacks the tool (baseline has no
-query_metrics). A list applies to every arm.
+query_metrics), with an optional ``default`` for the arms not named. A
+list applies to every arm.
 """
 
 from __future__ import annotations
@@ -410,8 +411,8 @@ register("report", compute=_spec_compute, grade=_report_grade)
 
 
 def _for_arm(spec, arm: str) -> list[str]:
-    if isinstance(spec, dict):
-        return list(spec.get(arm) or [])
+    if isinstance(spec, dict):  # `default` covers arms not named
+        return list(spec.get(arm, spec.get("default")) or [])
     return list(spec or [])
 
 

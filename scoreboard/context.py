@@ -45,6 +45,40 @@ def _manifest() -> dict:
     return json.loads((C.DBT_DIR / "target" / "manifest.json").read_text())
 
 
+def level_items(m: dict) -> list[Item]:
+    """Objects a later chapter added that this level shows (visibility):
+    a model with its described columns, or one described column."""
+    from . import visibility as V
+    items = []
+    for uid, lv in V.tagged(m).items():
+        if lv not in V.SHOW:
+            continue
+        n = m["nodes"].get(uid) or m["sources"].get(uid)
+        if n is not None:
+            if n["resource_type"] == "source":
+                continue  # a model reads it; the model is what to query
+            lines = [f"- {n['schema']}.{n['name']}: "
+                     f"{_flat(n.get('description'))}"]
+            for c, v in (n.get("columns") or {}).items():
+                if v.get("description"):
+                    lines.append(f"    {c} -- {_flat(v['description'])}")
+            items.append(Item("\n".join(lines), 0, uid))
+            continue
+        base, col = uid.rsplit(".", 1)
+        n = m["nodes"].get(base)
+        if n is None or _level(n):
+            continue  # the column is listed with its tagged model
+        c = n["columns"][col]
+        items.append(Item(f"- {n['schema']}.{n['name']}.{col}: "
+                          f"{_flat(c.get('description'))}", 0, uid))
+    return items
+
+
+def _level(n: dict) -> str | None:
+    from .visibility import _level as lv
+    return lv(n)
+
+
 def _flat(text: str | None) -> str:
     return " ".join((text or "").split())
 
@@ -93,6 +127,7 @@ def catalog_items(budget_padding: int = 0) -> list[Item]:
         for t in tests.get(uid, []):
             lines.append(f"    test: {t}")
         items.append(Item("\n".join(lines), 0, uid))
+    items += level_items(m)
     defs = m["docs"].get("doc.opspulse.active_customer")
     if defs:
         items.append(Item("Definitions: " + _flat(defs["block_contents"]),
@@ -234,7 +269,8 @@ def index() -> int:
 def tool_search_catalog(query: str, limit: int = 5) -> str:
     sql = """
         SELECT kind, name, body,
-               ts_rank(tsv, websearch_to_tsquery('english', %(q)s)) AS rank
+               ts_rank(tsv, websearch_to_tsquery('english', %(q)s)) AS rank,
+               unique_id
         FROM context.catalog
         WHERE tsv @@ websearch_to_tsquery('english', %(q)s)
         ORDER BY rank DESC, name
@@ -243,12 +279,17 @@ def tool_search_catalog(query: str, limit: int = 5) -> str:
     try:
         with pg() as conn:
             hits = conn.execute(sql, {"q": query,
-                                      "n": min(int(limit), 10)}).fetchall()
+                                      "n": min(int(limit), 10) + 20}
+                                ).fetchall()
     except Exception as e:  # the agent sees the error and retries
         return f"ERROR: {str(e)[:300]}"
+    from .visibility import hidden
+    gone = hidden(_manifest())
+    hits = [h for h in hits if h[4] not in gone
+            and h[4].rsplit(".", 1)[0] not in gone][:min(int(limit), 10)]
     if not hits:
         return "(no matches; try fewer or different words)"
-    return "\n".join(f"[{k}] {n}: {b}" for k, n, b, _ in hits)
+    return "\n".join(f"[{k}] {n}: {b}" for k, n, b, _, _ in hits)
 
 
 def main() -> None:

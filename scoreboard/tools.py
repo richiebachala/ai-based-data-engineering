@@ -145,19 +145,22 @@ def tool_get_lineage(node: str, direction: str = "downstream",
     """dbt lineage from the manifest: what depends on a node, or what a
     node depends on; with ``column``, what breaks if it is dropped."""
     global _LINEAGE
-    if _LINEAGE is None:
+    from . import visibility as V
+    if _LINEAGE is None or _LINEAGE[0] != V.SHOW:
         from .lineage import Lineage
         man = C.DBT_DIR / "target" / "manifest.json"
-        _LINEAGE = Lineage(json.loads(man.read_text()))
+        _LINEAGE = (V.SHOW, Lineage(V.filtered(json.loads(
+            man.read_text()))))
+    lineage = _LINEAGE[1]
     # accept the form this tool prints, e.g. semantic_model.orders
     node = re.sub(
         r"^(model|semantic_model|metric|source|exposure)\.", "", node)
     try:
         if column:
-            hit = _LINEAGE.column_impact(node, column)
-            out = _LINEAGE._pick(hit, None)
+            hit = lineage.column_impact(node, column)
+            out = lineage._pick(hit, None)
         else:
-            out = _LINEAGE.related(node, direction)
+            out = lineage.related(node, direction)
     except KeyError:
         return ("ERROR: unknown node; use a model, semantic model, "
                 "metric or exposure name, or raw.<table> for a source.")
