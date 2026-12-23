@@ -26,7 +26,8 @@ QUEUE = pa.schema([
     ("contract_id", pa.string()), ("source_page", pa.int64()),
     ("source_bbox", pa.list_(pa.float64())), ("field", pa.string()),
     ("table_value", pa.string()), ("clause_value", pa.string()),
-    ("reason", pa.string())])
+    ("reason", pa.string()), ("resolved_by", pa.string()),
+    ("resolution", pa.string())])
 
 
 def _replace(catalog, name: str, rows: list[dict], schema: pa.Schema):

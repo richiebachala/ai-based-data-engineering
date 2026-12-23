@@ -1,5 +1,5 @@
 """ch10_ingestion/extract.py: two readers that must agree."""
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 from pydantic_ai import Agent, NativeOutput
 
 from ch10_ingestion.contract import Contract
@@ -17,7 +17,8 @@ LABELS = {"Contract ID": "contract_id", "Customer ID": "customer_id",
 
 class Clauses(BaseModel):
     sla_response_hours: int | None
-    uptime_pct: float | None
+    uptime_pct: float | None = Field(
+        description="a percentage as written: 99.5 for 99.5%")
     renewal_date: str | None
     notice_days: int | None
 
