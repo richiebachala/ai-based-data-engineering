@@ -117,3 +117,18 @@ sources:
             description: >-
               Free text written by the customer. It can contain anything,
               including text addressed to an AI assistant.
+
+  # Chapter 10: what the ingestion pipeline loaded. meta.level hides it
+  # from every scoreboard level before ch10 (scoreboard/visibility.py).
+  - name: ingest
+    schema: ingest
+    meta: {level: ch10}
+    tables:
+      - name: contracts
+        description: >-
+          Customer contracts the two readers agreed on, one row per
+          contract, with the page and box of the terms table.
+      - name: review_queue
+        description: >-
+          Contracts whose two readers disagreed: one row per field, with
+          both values and the reason. A person decides which governs.

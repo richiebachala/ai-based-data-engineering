@@ -30,8 +30,14 @@ def tagged(m: dict) -> dict[str, str]:
 
 
 def hidden(m: dict, show: frozenset[str] | None = None) -> set[str]:
+    """Tagged objects the level does not show, and every test on one."""
     show = SHOW if show is None else show
-    return {u for u, lv in tagged(m).items() if lv not in show}
+    out = {u for u, lv in tagged(m).items() if lv not in show}
+    for uid, n in m["nodes"].items():
+        deps = set((n.get("depends_on") or {}).get("nodes") or [])
+        if n.get("resource_type") == "test" and deps & out:
+            out.add(uid)
+    return out
 
 
 def filtered(m: dict, show: frozenset[str] | None = None) -> dict:

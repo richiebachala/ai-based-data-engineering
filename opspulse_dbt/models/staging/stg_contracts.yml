@@ -1,0 +1,37 @@
+# opspulse_dbt/models/staging/stg_contracts.yml (excerpt)
+models:
+  - name: stg_contracts
+    description: >-
+      One row per customer contract, extracted from the signed PDF by
+      the ingestion pipeline. Rows whose two readers disagreed are not
+      here; they wait in ingest.review_queue.
+    config:
+      meta: {level: ch10}   # hidden from earlier scoreboard levels
+    columns:
+      - name: contract_id
+        description: Contract ID, CT- and the five-digit customer ID.
+        data_tests: [unique, not_null]
+      - name: customer_id
+        description: The customer the contract is with.
+        data_tests: [unique, not_null]
+      - name: service_tier
+        description: Support tier, one of Silver, Gold, Platinum.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Silver, Gold, Platinum]
+      - name: sla_response_hours
+        description: Hours to respond to a Severity 1 incident.
+      - name: uptime_pct
+        description: Committed monthly uptime, in percent.
+      - name: renewal_date
+        description: The date the current term ends.
+      - name: annual_fee_usd
+        description: Annual fee in US dollars.
+      - name: auto_renew
+        description: >-
+          True when the contract renews automatically for twelve months.
+      - name: notice_days
+        description: Days of written notice to stop an automatic renewal.
+      - name: source_page
+        description: PDF page of the terms table the row was read from.

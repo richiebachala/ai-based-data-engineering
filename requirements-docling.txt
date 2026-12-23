@@ -1,0 +1,5 @@
+# Chapter 10: Docling in its own environment (it pulls in PyTorch).
+#   python3 -m venv .venv-docling
+#   .venv-docling/bin/pip install -r requirements-docling.txt
+docling>=2.159,<3       # tested 2.159.1 (docling-core 2.110.0, torch 2.16.0)
+ocrmac>=1.0; sys_platform == "darwin"  # macOS Vision OCR; tested 1.0.1
