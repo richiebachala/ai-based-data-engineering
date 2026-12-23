@@ -19,21 +19,32 @@ Code repository for the Packt book *AI-Based Data Engineering*.
 
 | Folder | Chapter | Topics |
 |--------|---------|--------|
-| `ch01_foundations` | Chapter 1 | AI-readiness checklist, trust primitives, data product contracts |
-| `ch02_modern_data_platform` | Chapter 2 | Iceberg, lineage, catalog context, MCP intro |
-| `ch03_workflow_patterns` | Chapter 3 | Five composable patterns, LangGraph, AutoGen, CrewAI |
-| `ch04_structured_prompting` | Chapter 4 | PTCF prompts, structured outputs, PromptFoo evals |
-| `ch05_context_engineering` | Chapter 5 | Retrieval, context shaping, prompt caching, provenance |
-| `ch06_graph_rag` | Chapter 6 | Knowledge graphs, Neo4j, GraphRAG search |
-| `ch07_mcp_tools` | Chapter 7 | MCP servers: catalog, analytics, operations |
-| `ch08_ingestion` | Chapter 8 | Profiling, document extraction, documentation pipeline |
-| `ch09_coding_agents` | Chapter 9 | Coding agents: Goose in a sandbox worktree, verify checks, drills |
-| `ch10_ingestion` | Chapter 10 | Profiling, PyIceberg micro-batches, Docling contracts, two-reader extraction, ticket audit, catalog tags |
-| `ch10_orchestration` | Chapter 10 | Triage DAG, idempotency, approval gates |
-| `ch11_observability` | Chapter 11 | Evals, tracing, drift detection, cost governance |
-| `ch12_governance` | Chapter 12 | Content scanning, masking, stewardship workflow |
-| `ch13_team_topology` | Chapter 13 | Use-case scoring, adoption patterns |
-| `ch14_reference_architecture` | Chapter 14 | Reference architectures (prose + diagrams) |
+| `ch01_foundations` | 1 Agents on an untrusted platform | The first agent, AI-readiness checklist |
+| `ch02_modern_data_platform` | 2 The open data platform | Iceberg on Polaris, Trino, dbt, lineage |
+| `ch03_evals` | 3 Evals first | The scoreboard, judges, gates |
+| `ch04_context` | 4 Context engineering | Catalog context, search, context budgets |
+| `ch05_semantics` | 5 Semantics and ontology | Governed metrics, MetricFlow, the data-access policy |
+| `ch06_graph` | 6 Context graphs and GraphRAG | The context graph on Postgres + NetworkX |
+| `ch07_mcp` | 7 Tools, MCP and A2A | The MCP server, PydanticAI agent, SQL guard, audit |
+| `ch08_patterns` | 8 Workflows vs agents, earned autonomy | Self-correction, voting, evaluator-optimizer, autonomy levels |
+| `ch09_coding_agents` | 9 Coding agents | Goose in a sandbox worktree, verify checks, class F |
+| `ch10_ingestion` | 10 AI-native ingestion and documentation | Profiling, PyIceberg micro-batches, Docling contracts, two-reader extraction, ticket audit, catalog tags |
+| `ch12_ops` | 12 Inference, observability and cost | OpenTelemetry spans, cost queries, model routing |
+| `ch13_gov` | 13 Governance and security | Access rules, masking, injection scanning |
+| `ch14_capstone` | 14 Capstone | The three compose profiles, the vendor adapter |
+
+Chapter 11 (self-healing pipelines) has no folder yet; its code is still to be
+written.
+
+Shared by every chapter: `setup/` (the OpsPulse generator), `platform/` (the
+compose stack), `opspulse_dbt/` (the dbt project) and `scoreboard/` (the
+60-question scoreboard and its levels).
+
+The other `chNN_` folders (`ch03_workflow_patterns`, `ch04_structured_prompting`,
+`ch05_context_engineering`, `ch06_graph_rag`, `ch07_mcp_tools`, `ch08_ingestion`,
+`ch09_sql_generation`, `ch10_orchestration`, `ch11_observability`,
+`ch12_governance`, `ch13_team_topology`, `ch14_reference_architecture`) hold the
+first edition's Snowflake-era code. No v2 chapter uses them.
 
 ## Run this first — the OpsPulse dataset
 
