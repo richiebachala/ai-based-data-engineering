@@ -1,4 +1,5 @@
-# v2 (open stack) agent environment: the scoreboard and Chapters 3-5.
+# v2 (open stack) agent environment: the generator, the scoreboard and
+# every chapter except dbt (.venv-dbt) and Docling (.venv-docling).
 #   python3 -m venv .venv && .venv/bin/pip install -r requirements-v2.txt
 # dbt and MetricFlow live in .venv-dbt (requirements-dbt.txt).
 openai>=1.30            # any OpenAI-compatible server; Ollama's /v1
@@ -17,3 +18,12 @@ networkx>=3.4           # Ch6 Louvain communities and impact oracle; tested 3.7
 pgvector>=0.3,<1        # Ch6 Python client for pgvector; tested 0.5.1
 reportlab>=4,<5         # Ch10 contract PDFs (BSD); tested 4.5.1
 pypdf>=5,<7             # Ch10 checks the PDFs carry the manifest values; tested 6.21.4
+# The OpsPulse generator (Ch1 Listing 1-3) and its drills; Ch2, Ch10 Iceberg
+numpy>=1.26             # tested 2.5.5
+pandas>=2.0             # also scoreboard/truths_v2.py; tested 3.1.2
+pyiceberg[pyarrow]>=0.12,<0.13  # tested 0.12.0 (pyarrow 26.0.1)
+duckdb>=1.0             # Ch2, Ch13 bypass, local target; tested 2.0.1
+requests>=2.31          # Ch10 lineage events; tested 2.34.2
+# Ch12 spans; only an indirect dependency of deepeval otherwise
+opentelemetry-sdk>=1.30,<2                       # tested 1.46.2
+opentelemetry-exporter-otlp-proto-http>=1.30,<2  # tested 1.46.2

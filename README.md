@@ -14,8 +14,7 @@ account and no paid API key is needed.
 > expected output.
 >
 > ```bash
-> python3 -m venv .venv
-> .venv/bin/pip install -r requirements-v2.txt -r setup/requirements-setup.txt
+> python3 -m venv .venv && .venv/bin/pip install -r requirements-v2.txt
 > docker compose -f platform/compose.yaml up -d --wait
 > ollama pull gemma4:12b
 > .venv/bin/python setup/opspulse_generator.py --target iceberg
@@ -53,8 +52,8 @@ The other `chNN_` folders (`ch03_workflow_patterns`, `ch04_structured_prompting`
 first edition's Snowflake-era code, with `requirements.txt`,
 `requirements-crewai.txt`, `requirements-graphrag.txt` and `.env.example`.
 No v2 chapter uses them. The generator still loads OpsPulse into Snowflake
-with `--target snowflake`, and the tag `v1-snowflake` holds that edition as
-it shipped.
+with `--target snowflake`, and the tag `v1-snowflake` holds the repository
+as it was before the open-source rewrite.
 
 ## Run this first: the OpsPulse dataset
 
@@ -76,16 +75,17 @@ incident drills.
 
 ## Setup
 
-The agent, the scoreboard and most chapters use one environment:
+The generator, the agent, the scoreboard and most chapters use one
+environment:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/pip install -r requirements-v2.txt -r setup/requirements-setup.txt
+.venv/bin/pip install -r requirements-v2.txt
 ```
 
-`setup/requirements-setup.txt` is the generator's (numpy, pandas, DuckDB,
-PyIceberg). Two tools get their own environment, so their dependencies never clash
-with the agent's:
+It includes the generator's packages (numpy, pandas, PyIceberg, DuckDB).
+Two tools get their own environment, so their dependencies never clash with
+the agent's:
 
 | Environment | File | Used by |
 |---|---|---|
@@ -94,14 +94,17 @@ with the agent's:
 
 ## Configuration
 
-The v2 chapters need no API keys. The one secret is
-`LITELLM_MASTER_KEY` in `platform/.env`, which the LiteLLM proxy in the
-`ops` compose profile refuses to start without (Ch12).
+The v2 chapters need no API keys. Two chapters set a local secret of
+their own: the LiteLLM proxy in the `ops` compose profile refuses to start
+without `LITELLM_MASTER_KEY` in `platform/.env` (Ch12), and the
+password-protected Trino needs `TRINO_SHARED_SECRET` and a password file
+(Ch13). Keep both out of git.
 
 ## Running examples
 
-Each chapter folder has a `README.md` explaining its files. Most Python scripts are
-importable modules; some have a `__main__` block for standalone execution.
+Each chapter walks through its folder's files. `ch01_foundations`,
+`ch02_modern_data_platform` and `ch09_coding_agents` also have a
+`README.md` that does the same.
 
 ```bash
 # Chapter 1: ask the agent the four-counts question
@@ -114,8 +117,6 @@ ch09_coding_agents/sandbox.sh f01
 
 ## Notes
 
-- Code snippets marked with `...` are illustrative stubs from the book text.
-  Complete implementations are provided where the full code is shown in the book.
 - SQL examples target **Trino**, over Iceberg tables in Polaris.
 - Python examples are tested on **Python 3.11** (CI) and **3.13**.
 - The running case study is **OpsPulse** — a fictional global operational analytics platform.
