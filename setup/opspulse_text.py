@@ -387,10 +387,8 @@ def write_pdfs(out: Path, contracts: pd.DataFrame,
                planted: list[tuple[dict, dict]]) -> int:
     """contracts_pdf/ (16 + the planted pair) and contracts_planted.csv,
     each PDF checked against its manifest values. Returns the count."""
-    try:
-        import pypdf  # noqa: F401
-        import reportlab  # noqa: F401
-    except ImportError:
+    import importlib.util
+    if not all(importlib.util.find_spec(m) for m in ("pypdf", "reportlab")):
         print("  skipped contracts_pdf/ (pip install reportlab pypdf)")
         return 0
     import pypdf

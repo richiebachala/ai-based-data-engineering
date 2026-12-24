@@ -15,7 +15,6 @@ import tempfile
 import time
 from pathlib import Path
 
-import yaml
 
 from . import config as C
 from .grade import compute_truth, grade_episode
