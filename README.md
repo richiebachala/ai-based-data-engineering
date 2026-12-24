@@ -118,7 +118,8 @@ ch09_coding_agents/sandbox.sh f01
 ## Notes
 
 - SQL examples target **Trino**, over Iceberg tables in Polaris.
-- Python examples are tested on **Python 3.11** (CI) and **3.13**.
+- The book's runs used **Python 3.13**. CI checks syntax, lint and the
+  scoreboard tests on **3.11**, and `requirements-v2.txt` installs there.
 - The running case study is **OpsPulse** — a fictional global operational analytics platform.
 
 ## Book

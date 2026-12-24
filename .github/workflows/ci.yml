@@ -61,6 +61,9 @@ jobs:
               "requirements.txt",
               "requirements-crewai.txt",
               "requirements-graphrag.txt",
+              "requirements-v2.txt",
+              "requirements-dbt.txt",
+              "requirements-docling.txt",
           ]
           bad = []
           for name in files:
