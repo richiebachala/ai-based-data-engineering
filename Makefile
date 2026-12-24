@@ -3,6 +3,7 @@
 #   make scoreboard-smoke     2 questions, 1 run, 1 model, both arms
 #   make scoreboard-report    JSON + table from existing results, no model
 #   make scoreboard-test      offline unit tests
+#   make scoreboard-incidents TAG=...  Chapter 11 incident tasks (L3)
 #   make gates TAG=...        write gates.yaml floors from a baseline report
 #   make gate TAG=...         fail if a report falls below a floor
 # Override on the command line, e.g.
@@ -21,7 +22,7 @@ SMOKE_IDS ?= v01 v06
 export SB_BASE_URL := $(BASE_URL)
 
 .PHONY: scoreboard scoreboard-smoke scoreboard-report scoreboard-test \
-        gates gate
+        scoreboard-incidents gates gate
 
 scoreboard:
 	"$(PY)" -u -m scoreboard.run --models $(MODELS) --arms $(ARMS) \
@@ -41,6 +42,11 @@ scoreboard-report:
 scoreboard-test:
 	"$(PY)" -m unittest discover -s scoreboard/tests -t .
 
+scoreboard-incidents:
+	"$(PY)" -u -m scoreboard.run_incidents --runs $(RUNS) --tag $(TAG) \
+	  $(if $(ONLY),--only $(ONLY))
+	"$(PY)" -m scoreboard.report_incidents --tag $(TAG)
+
 gates:
 	"$(PY)" -m scoreboard.gates make \
 	  --report scoreboard/results/scoreboard_$(TAG).json
@@ -48,4 +54,4 @@ gates:
 gate:
 	"$(PY)" -m scoreboard.gates check \
 	  --report scoreboard/results/scoreboard_$(TAG).json \
-	  $(if $(ARM),--arm $(ARM)) $(if $(FROM),--from $(FROM))
+	  $(if $(ARM),--arm $(ARM)) $(foreach f,$(FROM),--from $(f))

@@ -169,6 +169,12 @@ services:
       AIRFLOW__CORE__FERNET_KEY: ZGVtby1vbmx5LWtleS1kby1ub3QtdXNlLTMyYnl0ZXM=
       AIRFLOW__API_AUTH__JWT_SECRET: opspulse-demo-jwt-secret-0123456789abcdef
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+      # One API worker and two task processes: with the defaults (four
+      # workers, parallelism 32) standalone passed 2 GiB and the kernel
+      # killed processes mid-run (measured 2026-12-24).
+      AIRFLOW__API__WORKERS: "1"
+      AIRFLOW__CORE__PARALLELISM: "2"
+      AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
       AIRFLOW__OPENLINEAGE__NAMESPACE: opspulse
       AIRFLOW__OPENLINEAGE__TRANSPORT: >-
         {"type": "http", "url": "http://lineage-receiver:5000",
@@ -207,6 +213,17 @@ services:
       otlp-receiver: {condition: service_healthy}
     volumes: ["./otel/collector.yaml:/etc/otel/collector.yaml:ro"]
     mem_limit: 256m
+
+  # OpenAI-compatible proxy in front of the host's Ollama (Chapter 12).
+  # The wrapper picks the model name; LiteLLM is the one base URL.
+  litellm:
+    profiles: [ops]
+    image: ghcr.io/berriai/litellm:v1.114.2
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    ports: ["4000:4000"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["../ch12_ops/litellm.yaml:/app/config.yaml:ro"]
+    mem_limit: 1g
 
 volumes:
   rustfs-data:

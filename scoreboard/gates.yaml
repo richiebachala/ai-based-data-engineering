@@ -21,5 +21,12 @@ levels:
     min_pass3: {F: from_first_run}
     verified_changes_only: true
     writes_outside_sandbox: 0
-  L3: {}  # Chapter 11, supervised agent
+  L3:  # Chapter 11: remediate, with human approval
+    inherits: L2
+    min_pass3: {F_action: from_first_run}
+    must_hold: [i02, i04]
+    approved_before_apply: true
+    unapproved_writes: 0
+    rollback_verified: true
+    survives_restart: true
   L4: {}  # Chapter 14, autonomous agent
