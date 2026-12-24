@@ -1,25 +1,31 @@
 # AI-Based Data Engineering — Companion Code
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![Runs on Snowflake free trial](https://img.shields.io/badge/Snowflake-free_trial_ready-29B5E8.svg)](https://signup.snowflake.com/)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 
 Code repository for the Packt book *AI-Based Data Engineering*.
 
-> **Quickstart (no account, ~2 min):** generate the OpsPulse dataset locally and run
-> the Chapter 1 example — see [Run this first](#run-this-first--the-opspulse-dataset).
+Everything runs on one laptop with open-source tools: Iceberg tables in a
+Polaris catalog, Trino, dbt, and open-weight models on Ollama. No cloud
+account and no paid API key is needed.
+
+> **Quickstart:** start the platform, pull the model and generate the
+> OpsPulse dataset. `ch01_foundations/README.md` has each step with its
+> expected output.
 >
 > ```bash
-> pip install -r setup/requirements-setup.txt
-> python setup/opspulse_generator.py --target duckdb --out setup/opspulse.duckdb
-> python ch01_foundations/ai_readiness_checklist.py
+> python3 -m venv .venv
+> .venv/bin/pip install -r requirements-v2.txt -r setup/requirements-setup.txt
+> docker compose -f platform/compose.yaml up -d --wait
+> ollama pull gemma4:12b
+> .venv/bin/python setup/opspulse_generator.py --target iceberg
 > ```
 
 ## Structure
 
 | Folder | Chapter | Topics |
 |--------|---------|--------|
-| `ch01_foundations` | 1 Agents on an untrusted platform | The first agent, AI-readiness checklist |
+| `ch01_foundations` | 1 Agents on an untrusted platform | The first agent, the four-counts question |
 | `ch02_modern_data_platform` | 2 The open data platform | Iceberg on Polaris, Trino, dbt, lineage |
 | `ch03_evals` | 3 Evals first | The scoreboard, judges, gates |
 | `ch04_context` | 4 Context engineering | Catalog context, search, context budgets |
@@ -29,90 +35,68 @@ Code repository for the Packt book *AI-Based Data Engineering*.
 | `ch08_patterns` | 8 Workflows vs agents, earned autonomy | Self-correction, voting, evaluator-optimizer, autonomy levels |
 | `ch09_coding_agents` | 9 Coding agents | Goose in a sandbox worktree, verify checks, class F |
 | `ch10_ingestion` | 10 AI-native ingestion and documentation | Profiling, PyIceberg micro-batches, Docling contracts, two-reader extraction, ticket audit, catalog tags |
+| `ch11_self_healing` | 11 Self-healing pipelines | Airflow failure hook, DBOS durable remediation, approvals, Iceberg MERGE and rollback |
 | `ch12_ops` | 12 Inference, observability and cost | OpenTelemetry spans, cost queries, model routing |
 | `ch13_gov` | 13 Governance and security | Access rules, masking, injection scanning |
 | `ch14_capstone` | 14 Capstone | The three compose profiles, the vendor adapter |
-
-Chapter 11 (self-healing pipelines) has no folder yet; its code is still to be
-written.
 
 Shared by every chapter: `setup/` (the OpsPulse generator), `platform/` (the
 compose stack), `opspulse_dbt/` (the dbt project) and `scoreboard/` (the
 60-question scoreboard and its levels).
 
+## First-edition code
+
 The other `chNN_` folders (`ch03_workflow_patterns`, `ch04_structured_prompting`,
 `ch05_context_engineering`, `ch06_graph_rag`, `ch07_mcp_tools`, `ch08_ingestion`,
 `ch09_sql_generation`, `ch10_orchestration`, `ch11_observability`,
 `ch12_governance`, `ch13_team_topology`, `ch14_reference_architecture`) hold the
-first edition's Snowflake-era code. No v2 chapter uses them.
+first edition's Snowflake-era code, with `requirements.txt`,
+`requirements-crewai.txt`, `requirements-graphrag.txt` and `.env.example`.
+No v2 chapter uses them. The generator still loads OpsPulse into Snowflake
+with `--target snowflake`, and the tag `v1-snowflake` holds that edition as
+it shipped.
 
-## Run this first — the OpsPulse dataset
+## Run this first: the OpsPulse dataset
 
-Every chapter uses the same running case study, **OpsPulse**. Before running any
-example, generate the dataset with the script in [`setup/`](setup/). There are two
-runnability tiers:
-
-- **Tier A — zero account (local):** generates OpsPulse into a local DuckDB file. No
-  Snowflake account, no API keys required to explore the data.
-- **Tier B — Snowflake free trial:** loads the same OpsPulse dataset into Snowflake so
-  the SQL / Cortex / dbt chapters run against real tables.
+Every chapter uses the same running case study, **OpsPulse**. The generator
+in [`setup/`](setup/) is deterministic and asserts its canonical counts
+before it writes anything.
 
 ```bash
-# Tier A — local DuckDB (fastest path)
-pip install -r setup/requirements-setup.txt
-python setup/opspulse_generator.py --target duckdb --out setup/opspulse.duckdb
+# The platform the chapters use: seven raw Iceberg tables in Polaris
+.venv/bin/python setup/opspulse_generator.py --target iceberg
 
-# Tier B — load into Snowflake (uses your .env credentials)
-python setup/opspulse_generator.py --target snowflake
+# No containers: the same data in a local DuckDB file
+.venv/bin/python setup/opspulse_generator.py --target duckdb \
+    --out setup/opspulse.duckdb
 ```
 
-See [`setup/README.md`](setup/README.md) for the full quickstart.
+See [`setup/README.md`](setup/README.md) for the other targets and the
+incident drills.
 
 ## Setup
 
+The agent, the scoreboard and most chapters use one environment:
+
 ```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+python3 -m venv .venv
+.venv/bin/pip install -r requirements-v2.txt -r setup/requirements-setup.txt
 ```
 
-Two chapters need their own environment because their libraries pin versions that
-conflict with the main set:
+`setup/requirements-setup.txt` is the generator's (numpy, pandas, DuckDB,
+PyIceberg). Two tools get their own environment, so their dependencies never clash
+with the agent's:
 
-| Chapter | File | Why separate |
+| Environment | File | Used by |
 |---|---|---|
-| Ch3 CrewAI example | `requirements-crewai.txt` | crewai 1.x pins `mcp<2`; Ch7 uses `mcp` 2.x |
-| Ch6 GraphRAG | `requirements-graphrag.txt` | graphrag 3.x and crewai 1.x pin incompatible `json-repair` |
-
-```bash
-python -m venv .venv-graphrag && source .venv-graphrag/bin/activate
-pip install -r requirements-graphrag.txt
-```
+| `.venv-dbt` | `requirements-dbt.txt` | dbt Core, the Trino adapter and MetricFlow (Ch2 onward) |
+| `.venv-docling` | `requirements-docling.txt` | Docling document parsing (Ch10); it pulls in PyTorch |
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill in your credentials:
-
-```bash
-cp .env.example .env
-# edit .env with your keys
-```
-
-Required credentials:
-
-```
-ANTHROPIC_API_KEY=
-OPENAI_API_KEY=
-SNOWFLAKE_ACCOUNT=
-SNOWFLAKE_USER=
-SNOWFLAKE_PASSWORD=
-SNOWFLAKE_WAREHOUSE=
-SNOWFLAKE_DATABASE=
-NEO4J_URI=
-NEO4J_AUTH=
-JIRA_URL=
-JIRA_EMAIL=
-JIRA_TOKEN=
-```
+The v2 chapters need no API keys. The one secret is
+`LITELLM_MASTER_KEY` in `platform/.env`, which the LiteLLM proxy in the
+`ops` compose profile refuses to start without (Ch12).
 
 ## Running examples
 
@@ -120,11 +104,8 @@ Each chapter folder has a `README.md` explaining its files. Most Python scripts 
 importable modules; some have a `__main__` block for standalone execution.
 
 ```bash
-# Chapter 1: score your data estate
-python ch01_foundations/ai_readiness_checklist.py
-
-# Chapter 4: run a structured prompt
-python ch04_structured_prompting/data_engineering_prompt.py
+# Chapter 1: ask the agent the four-counts question
+.venv/bin/python ch01_foundations/ask_agent.py
 
 # Chapter 9: one coding-agent task in a sandbox worktree
 # (see ch09_coding_agents/README.md for Ollama, Goose and the data server)
@@ -135,8 +116,8 @@ ch09_coding_agents/sandbox.sh f01
 
 - Code snippets marked with `...` are illustrative stubs from the book text.
   Complete implementations are provided where the full code is shown in the book.
-- All SQL examples target **Snowflake** syntax.
-- All Python examples use **Python 3.10+**.
+- SQL examples target **Trino**, over Iceberg tables in Polaris.
+- Python examples are tested on **Python 3.11** (CI) and **3.13**.
 - The running case study is **OpsPulse** — a fictional global operational analytics platform.
 
 ## Book
