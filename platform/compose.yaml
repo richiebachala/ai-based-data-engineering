@@ -223,6 +223,9 @@ services:
     ports: ["4000:4000"]
     extra_hosts: ["host.docker.internal:host-gateway"]
     volumes: ["../ch12_ops/litellm.yaml:/app/config.yaml:ro"]
+    # LiteLLM refuses to start without a key: set it in platform/.env
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:-}
     mem_limit: 1g
 
 volumes:

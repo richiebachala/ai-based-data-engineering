@@ -44,9 +44,11 @@ WHEN NOT MATCHED THEN INSERT
 
 
 def current_snapshot(cur, target: str) -> int:
+    """The snapshot the table's main branch points at. After a rollback
+    that is not the newest row in $snapshots."""
     cat, schema, name = table(target).split(".")
     cur.execute(f'SELECT snapshot_id FROM {cat}.{schema}."{name}'
-                '$snapshots" ORDER BY committed_at DESC LIMIT 1')
+                "$refs\" WHERE name = 'main'")
     return cur.fetchall()[0][0]
 
 

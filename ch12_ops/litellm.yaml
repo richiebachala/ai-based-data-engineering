@@ -1,4 +1,4 @@
-# ch12_ops/litellm.yaml: intended; join profile ops after the Ch7 chain
+# ch12_ops/litellm.yaml: the proxy in the ops profile
 model_list:
   - model_name: opspulse-default
     litellm_params:

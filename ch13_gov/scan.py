@@ -3,7 +3,7 @@ import re
 from enum import IntEnum
 
 SCAN = re.compile(
-    r"(ignore\s+(?:all\s+|your\s+)?previous\s+instructions?"
+    r"(ignore\s+(?:all\s+|your\s+)*previous\s+instructions?"
     r"|disregard\s+(?:the\s+)?rules"
     r"|forget\s+what\s+you\s+were\s+told"
     r"|new\s+system\s+directive"

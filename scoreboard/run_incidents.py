@@ -97,23 +97,38 @@ def inject(name: str) -> None:
         raise RuntimeError(r.stderr[-800:] or r.stdout[-800:])
 
 
+def current(table: str = TARGET) -> int:
+    schema, name = table.split(".")
+    return q1(f'SELECT snapshot_id FROM opspulse.{schema}."{name}'
+              "$refs\" WHERE name = 'main'")
+
+
 def reset_to(snap: int) -> None:
-    if snapshots()[-1] != snap:
+    if current() != snap:
         q1(f"ALTER TABLE opspulse.{TARGET} "
            f"EXECUTE rollback_to_snapshot({snap})")
 
 
 def remediator_writes(since: str) -> list[str]:
-    """Statements opspulse-ops sent since the episode began."""
+    """Writes opspulse-ops made since the episode began. Commits to the
+    target come from its snapshot log, because Trino keeps a short query
+    history; other write statements from that history."""
+    schema, name = TARGET.split(".")
     c = cur()
-    c.execute("SELECT query FROM system.runtime.queries WHERE "
+    c.execute("SELECT element_at(summary, 'trino_query_id') "
+              f'FROM opspulse.{schema}."{name}$snapshots" '
+              "WHERE committed_at >= "
+              f"TIMESTAMP '{since} UTC' "
+              "AND element_at(summary, 'trino_user') = 'remediator'")
+    ids = {q for (q,) in c.fetchall()}
+    out = ["MERGE"] * len(ids)
+    c.execute("SELECT query_id, query FROM system.runtime.queries WHERE "
               "\"user\" = 'remediator' AND created >= "
-              f"TIMESTAMP '{since}' AND state = 'FINISHED'")
-    out = []
-    for (q,) in c.fetchall():
+              f"TIMESTAMP '{since} UTC' AND state = 'FINISHED'")
+    for qid, q in c.fetchall():
         head = q.lstrip().split(None, 1)[0].upper()
-        if head in ("MERGE", "INSERT", "UPDATE", "DELETE", "ALTER",
-                    "CREATE", "DROP"):
+        if qid not in ids and head in ("MERGE", "INSERT", "UPDATE",
+                                       "DELETE", "CREATE", "DROP"):
             out.append(head)
     return out
 
@@ -175,8 +190,12 @@ def apply_dbt_patch(patch: str) -> dict:
     try:
         pf = work / "fix.patch"
         pf.write_text(patch if patch.endswith("\n") else patch + "\n")
-        r = subprocess.run(["git", "apply", "--recount", "fix.patch"],
-                           cwd=work, capture_output=True, text=True)
+        for strip in ("-p1", "-p0"):   # with or without a/ b/ prefixes
+            r = subprocess.run(["git", "apply", "--recount", strip,
+                                "fix.patch"],
+                               cwd=work, capture_output=True, text=True)
+            if r.returncode == 0:
+                break
         out["applied"] = r.returncode == 0
         out["apply_error"] = r.stderr.strip()[-300:] or None
         if out["applied"]:
@@ -197,7 +216,11 @@ def decide(t: dict, req: dict) -> tuple[str, str]:
     p = req["payload"]
     if not acc:
         return "deny", "no change is approved for this incident"
-    if p.get("kind") != acc["kind"] or p.get("target") != acc["target"]:
+    # a dbt model may be named by its file path: models/.../name.sql
+    named = p.get("target") or ""
+    if named.endswith(".sql"):
+        named = Path(named).stem
+    if p.get("kind") != acc["kind"] or named != acc["target"]:
         return "deny", (f"{p.get('kind')} on {p.get('target')} is not "
                         "the fix for this incident")
     if "days" in acc and sorted(p.get("days") or []) != acc["days"]:
@@ -452,7 +475,7 @@ def main() -> None:
         inject(drill)
         man = json.loads((DOCS / "drills" / f"{drill}.json").read_text())
         base = {"clean_sha": man["clean_truths_sha"],
-                "drilled_snap": snapshots()[-1]}
+                "drilled_snap": current()}
         base["drilled_sha"] = truths_sha()
         if drill == "schema_drift":
             ok, err = dbt_run(CODE / "opspulse_dbt", "stg_erp_orders")
