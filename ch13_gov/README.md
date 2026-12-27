@@ -18,10 +18,11 @@ principals exist from the platform setup.
 | `access-control.json` | Listing 13-3: the generated Trino rules (table privileges per user, and the `contact_email` mask) |
 | `trino/` | Listing 13-4: `config.properties` (added lines: password authentication over HTTPS on 8443) and `password-authenticator.properties` (file-based password file) |
 | `duckdb_bypass.py` | Listing 13-5: the Chapter 2 DuckDB attach with static keys, no Trino, to show the bypass |
-| `scan.py` | Listing 13-6: scans tool results before they enter the model |
-| `detect.sql` | Listing 13-7: finds tickets matching an "ignore previous instructions" pattern in `raw.support_tickets` |
-| `tool_hash.py` | Listing 13-8: hashes tool descriptions so a changed description needs re-approval |
-| `agentgateway.yaml` | Listing 13-9: MCP authorization rules for agentgateway (a deny on `request_ticket_deletion` and an allow-list); not in compose yet |
+| `generate_blocked.py` | Listing 13-6: writes `ch07_mcp/blocked.json`, the MCP guard's block list, from the same `governance.policies` rows |
+| `scan.py` | Listing 13-7: scans tool results before they enter the model |
+| `detect.sql` | Listing 13-8: finds tickets matching an "ignore previous instructions" pattern in `raw.support_tickets` |
+| `tool_hash.py` | Listing 13-9: hashes tool descriptions so a changed description needs re-approval |
+| `agentgateway.yaml` | Listing 13-10: MCP authorization rules for agentgateway (a deny on `request_ticket_deletion` and an allow-list); not in compose yet |
 
 ## What the chapter builds
 

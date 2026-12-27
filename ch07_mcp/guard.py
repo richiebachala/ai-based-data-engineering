@@ -1,4 +1,7 @@
 """ch07_mcp/guard.py: check one SQL statement before Trino sees it."""
+import json
+from pathlib import Path
+
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import OptimizeError, ParseError
@@ -9,6 +12,10 @@ from ch07_mcp.errors import TypedError
 
 CATALOG, SCHEMA = "opspulse", "raw"
 BLOCKED = {("erp_customers", "contact_email")}  # personal data
+# ch13_gov/generate_blocked.py writes this from governance.policies
+GENERATED = Path(__file__).with_name("blocked.json")
+if GENERATED.exists():
+    BLOCKED |= {tuple(p) for p in json.loads(GENERATED.read_text())}
 
 
 def check_sql(sql: str, tables: dict[str, dict[str, str]]) -> None:

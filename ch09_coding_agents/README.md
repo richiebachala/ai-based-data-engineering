@@ -26,8 +26,17 @@ You need the stack from Chapter 2 running and these four things:
    use that context. Then build the capped tag Goose uses:
    `ollama create gemma4-12b-capped -f ch09_coding_agents/Modelfile`.
    Goose's own `GOOSE_MAX_TOKENS` does not limit Ollama's replies.
-2. Goose 1.63 (`brew install block-goose-cli` on macOS). Copy
-   `goose-config.yaml` to `~/.config/goose/config.yaml`, or set
+2. Goose 1.63.0, the version every listing ran against. The official
+   script installs it on macOS and Linux into `~/.local/bin`:
+
+   ```bash
+   curl -fsSL https://github.com/aaif-goose/goose/releases/download/stable/download_cli.sh \
+     | GOOSE_VERSION=v1.63.0 CONFIGURE=false bash
+   goose --version   # 1.63.0
+   ```
+
+   `brew install block-goose-cli` installs the newest release instead.
+   Copy `goose-config.yaml` to `~/.config/goose/config.yaml`, or set
    `GOOSE_PATH_ROOT` to keep a separate Goose home for the book.
 3. The dbt environment from Chapter 2, with `dbt` on your `PATH`. The
    `agent` target in `opspulse_dbt/profiles.yml` connects as Trino user
