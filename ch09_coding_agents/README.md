@@ -10,11 +10,14 @@ patch and decides whether to apply it.
 | `Modelfile` | `gemma4:12b` with a 4,096-token reply limit (`gemma4-12b-capped`) | Section 9.2 |
 | `../AGENTS.md` | The project rules Goose reads at session start | Listing 9-4 |
 | `../.agents/skills/opspulse-dbt-conventions/` | The dbt conventions skill and its scaffold script | Listing 9-5 |
-| `anti_patterns.py` | SQL anti-pattern checks (`= NULL`, integer division, `select *`) | Listing 9-6 |
+| `../.agents/skills/opspulse-metric-definitions/`, `../.agents/skills/opspulse-incident-runbook/` | The other two Skills, `SKILL.md` only | Section 9.4 |
+| `anti_patterns.py` | SQL anti-pattern checks (`= NULL`, integer division, `select *`, `UNION`) | Listing 9-6 |
+| `test_gen.py` | Proposed `data_tests:` from a column profile; `python -m ch09_coding_agents.test_gen raw.erp_orders` | Listing 9-9 |
 | `verify.py` | The agent's six checks, cheapest first | Listing 9-7 |
 | `sqlcheck.py` | The Chapter 7 SQL guard, applied to compiled dbt SQL | Section 9.5 |
 | `sandbox.sh` | One episode: worktree, Goose run, commit, patch | Listing 9-11 |
 | `drill_server.py` | The Chapter 7 data server, reading a drill namespace | Section 9.7 |
+| `audit_writes.py` | Counts user `goose`'s writes to schemas not ending in `_agent`; the class F runner records it per episode | Section 9.6 |
 | `tasks/` | Goose recipes for the class F tasks `f01`–`f06` | Listing 9-2, Table 9-2 |
 
 ## Before you start

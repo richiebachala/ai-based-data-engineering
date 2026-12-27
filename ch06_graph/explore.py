@@ -20,7 +20,8 @@ def explore_graph(query: str, hops: int = 2) -> str:
             if not seeds:
                 seeds = conn.execute(
                     "SELECT id FROM graph.nodes "
-                    "WHERE name ILIKE %s LIMIT 3",
+                    "WHERE name ILIKE %s AND kind <> 'community' "
+                    "LIMIT 3",
                     (f"%{query.split()[-1]}%",)).fetchall()
             ids = [s[0] for s in seeds]
             if not ids:

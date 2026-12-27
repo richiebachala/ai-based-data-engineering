@@ -22,7 +22,7 @@ the oldest messages in a multi-turn tool conversation.
 | `typed_agent.py` | Listing 4-4: the same answer through PydanticAI, with `run_sql` as a tool and a read-only check as the third validation layer |
 | `dbt_context.py` | Listing 4-7: reads a node's descriptions and tests from dbt's `manifest.json` |
 | `memory.py` | Section 4.6, Listing 4-11: episodic memory in one Postgres table (`context.agent_memory`), recalled with SQL |
-| `tests/` | `test_prompt.py`: unit tests for the prompt builder (`python -m unittest discover -s ch04_context/tests -t .`) |
+| `tests/` | `test_prompt.py`: unit tests for the prompt builder (`python -m unittest discover -s ch04_context/tests -t .`); `test_typed_agent.py`: a planted `DELETE` is retried once (pytest) |
 
 Listings 4-5, 4-8, 4-9 (catalog listing, context packer, `search_catalog`)
 are in `scoreboard/context.py`; 4-6 adds dbt descriptions in `opspulse_dbt/`.

@@ -15,6 +15,7 @@ and `sqlglot`.
 | `server.py` | Listing 7-4: the `opspulse-data` MCP server (`ch07` level), seven read-only tools, two resources and a prompt |
 | `data.py` | Handlers for the `opspulse-data` server: platform calls, no MCP (includes `count_tickets`) |
 | `guard.py` | Listing 7-5: checks one SQL statement before Trino sees it |
+| `blocked.json` | The guard's extra blocked columns, written by `ch13_gov/generate_blocked.py` from `governance.policies` |
 | `errors.py` | Listing 7-6: typed tool errors, written for the model |
 | `audit.py` | Listing 7-8: one row per tool call in `audit.tool_calls`; also holds `file_request` and `audit.change_requests` |
 | `preview_ops.py` | Listing 7-10: a change request that asks a person first (a preview of Chapter 11); files a request, deletes nothing |
