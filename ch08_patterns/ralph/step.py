@@ -79,13 +79,9 @@ def mark_done(model: str, col: str, status: str = "done") -> None:
 
 
 def add_column(text: str, model: str, col: str, snippet: str) -> str:
-    """Put the column under the model's columns: key (adding the key when
-    the model has none). describe() returns the description unquoted, and
-    a description with ": " in it is not valid YAML, so it is re-quoted
-    (a JSON string is a YAML double-quoted scalar)."""
-    desc = snippet.split("description: ", 1)[1].strip()
-    entry = (f"      - name: {col}\n"
-             f"        description: {json.dumps(desc)}\n")
+    """Put describe()'s snippet under the model's columns: key, adding
+    the key when the model has none."""
+    entry = snippet
     lines = text.splitlines(keepends=True)
     try:
         top = lines.index(f"  - name: {model}\n")

@@ -1,0 +1,13 @@
+unit_tests:
+  - name: null_share_is_a_fraction
+    model: int_telemetry_null_share
+    given:
+      - input: ref('stg_iot_telemetry')
+        rows:
+          - {event_id: 1, event_timestamp: "2026-06-01 10:00:00"}
+          - {event_id: 2, event_timestamp: "2026-06-01 11:00:00"}
+          - {event_id: 3, event_timestamp: null}
+    expect:
+      format: sql
+      rows: |
+        select cast(1 as double) / 3 as null_share

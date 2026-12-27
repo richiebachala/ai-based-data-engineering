@@ -1,4 +1,6 @@
 """ch08_patterns/chain.py: a column description in three steps."""
+import json
+
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
 
@@ -52,4 +54,4 @@ def describe(model_name: str, column: str) -> str:
     if wrong:                                             # gate 2
         raise ValueError(f"{model_name}.{column}: {wrong}")
     return (f"      - name: {column}\n"                   # step 3
-            f"        description: {draft.description}\n")
+            f"        description: {json.dumps(draft.description)}\n")
