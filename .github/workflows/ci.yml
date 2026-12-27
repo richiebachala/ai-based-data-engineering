@@ -58,9 +58,6 @@ jobs:
           from packaging.requirements import Requirement
 
           files = [
-              "requirements.txt",
-              "requirements-crewai.txt",
-              "requirements-graphrag.txt",
               "requirements-v2.txt",
               "requirements-dbt.txt",
               "requirements-docling.txt",
@@ -80,11 +77,6 @@ jobs:
               sys.exit(1)
           print(f"OK  {len(files)} requirements files")
           EOF
-
-      - name: Notebooks match their generator
-        run: |
-          python generate_ch3457_notebooks.py
-          git diff --exit-code -- '*.ipynb'
 
   scoreboard-offline:
     name: Scoreboard (no model needed)

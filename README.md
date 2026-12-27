@@ -45,15 +45,12 @@ compose stack), `opspulse_dbt/` (the dbt project) and `scoreboard/` (the
 
 ## First-edition code
 
-The other `chNN_` folders (`ch03_workflow_patterns`, `ch04_structured_prompting`,
-`ch05_context_engineering`, `ch06_graph_rag`, `ch07_mcp_tools`, `ch08_ingestion`,
-`ch09_sql_generation`, `ch10_orchestration`, `ch11_observability`,
-`ch12_governance`, `ch13_team_topology`, `ch14_reference_architecture`) hold the
-first edition's Snowflake-era code, with `requirements.txt`,
-`requirements-crewai.txt`, `requirements-graphrag.txt` and `.env.example`.
-No v2 chapter uses them. The generator still loads OpsPulse into Snowflake
-with `--target snowflake`, and the tag `v1-snowflake` holds the repository
-as it was before the open-source rewrite.
+The first edition's Snowflake-era code is kept at the tag `v1-snowflake`
+(`git clone --branch v1-snowflake` the repository): its chapter folders, its
+requirements files and its `.env.example`. The generator still loads
+OpsPulse into Snowflake with `--target snowflake`; install
+`snowflake-connector-python` first, since `requirements-v2.txt` does not
+include it.
 
 ## Run this first: the OpsPulse dataset
 
