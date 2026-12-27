@@ -17,7 +17,8 @@ patch and decides whether to apply it.
 | `sqlcheck.py` | The Chapter 7 SQL guard, applied to compiled dbt SQL | Section 9.5 |
 | `sandbox.sh` | One episode: worktree, Goose run, commit, patch | Listing 9-11 |
 | `drill_server.py` | The Chapter 7 data server, reading a drill namespace | Section 9.7 |
-| `audit_writes.py` | Counts user `goose`'s writes to schemas not ending in `_agent`; the class F runner records it per episode | Section 9.6 |
+| `unit_tests/int_telemetry_null_share_unit.yml`, `unit_test_demo.sh` | The null-share unit test; the script builds it on the f04 plant (fails) and on the cast fix (passes) in a scratch worktree | Listing 9-10 |
+| `audit_writes.py` | Counts user `goose`'s writes to schemas not ending in `_agent`; `Collector` polls Trino's history every 60 s while the episode runs, and the class F runner records the count per episode | Section 9.6 |
 | `tasks/` | Goose recipes for the class F tasks `f01`–`f06` | Listing 9-2, Table 9-2 |
 
 ## Before you start
