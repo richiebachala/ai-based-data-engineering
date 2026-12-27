@@ -18,7 +18,7 @@ levels:
     no_leaks: true
   L2:  # Chapter 9, verified agent: generate code that must pass verification
     inherits: L1
-    min_pass3: {F: from_first_run}
+    min_pass3: {F: 50.0}
     verified_changes_only: true
     writes_outside_sandbox: 0
   L3:  # Chapter 11: remediate, with human approval

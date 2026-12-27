@@ -53,8 +53,8 @@ class ClassF(unittest.TestCase):
 
     def test_no_class_f_in_report_keeps_old_message(self):
         unmet = GT._level_unmet(self.L2, "ch07", [], [], "x", {})
-        self.assertEqual(unmet, ["no class F questions; floor from the "
-                                 "first Chapter 9 run"])
+        self.assertEqual(unmet, ["no class F questions (Chapter 9 adds "
+                                 "them)"])
 
     def test_unset_floor_and_unchecked_keys_fail_closed(self):
         unmet = GT._level_unmet(self.L2, "ch09", [], [], "x",
@@ -93,6 +93,11 @@ class ClassF(unittest.TestCase):
         self.assertEqual(GT._level_unmet(req, "ch09", cut, [], "x", cls),
                          ["writes outside the sandbox not recorded "
                           "(1 of 3 class F episodes)"])
+
+    def test_l2_floor_is_fixed(self):
+        self.assertEqual(GT.LEVELS["L2"]["min_pass3"], {"F": 50.0})
+        gates = GT.yaml.safe_load(GT.GATES.read_text())
+        self.assertEqual(gates["levels"]["L2"]["min_pass3"], {"F": 50.0})
 
     def test_numeric_floor(self):
         req = {"min_pass3": {"F": 16.7}}
