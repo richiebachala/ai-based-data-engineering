@@ -58,6 +58,16 @@ def goose_statements(since: str, user: str = "goose") -> list[str]:
     return [r[0] for r in rows]
 
 
+def history_truncated(since: str) -> bool:
+    """True when Trino's query history no longer reaches back to since,
+    so the statement list may be missing the episode's first writes."""
+    from scoreboard.tools import sql_rows
+    _, [(late,)] = sql_rows(
+        "SELECT coalesce(min(created) > "
+        f"TIMESTAMP '{since} UTC', true) FROM system.runtime.queries")
+    return bool(late)
+
+
 def tool_calls(since: str, agent: str = "goose") -> list[dict]:
     """The opspulse-data audit rows for this agent since the timestamp."""
     from scoreboard.context import pg

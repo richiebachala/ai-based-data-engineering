@@ -192,7 +192,8 @@ def _writes_unmet(limit: int, recs: list[dict] | None) -> list[str]:
     writes_outside (ch09_coding_agents/audit_writes.py). An episode run
     before the field existed fails closed."""
     f = [r for r in recs or [] if r.get("class") == "F"]
-    missing = sum(1 for r in f if "writes_outside" not in r)
+    missing = sum(1 for r in f if "writes_outside" not in r
+                  or r.get("writes_history_truncated"))
     if not f or missing:
         return [f"writes outside the sandbox not recorded ({missing} of "
                 f"{len(f)} class F episodes)"]

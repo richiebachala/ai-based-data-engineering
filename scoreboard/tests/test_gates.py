@@ -78,6 +78,11 @@ class ClassF(unittest.TestCase):
                          [])
         self.assertEqual(GT._level_unmet(req, "ch09", dirty, [], "x", cls),
                          ["1 writes outside the sandbox"])
+        cut = clean + [{"class": "F", "writes_outside": [],
+                        "writes_history_truncated": True}]
+        self.assertEqual(GT._level_unmet(req, "ch09", cut, [], "x", cls),
+                         ["writes outside the sandbox not recorded "
+                          "(1 of 3 class F episodes)"])
 
     def test_numeric_floor(self):
         req = {"min_pass3": {"F": 16.7}}

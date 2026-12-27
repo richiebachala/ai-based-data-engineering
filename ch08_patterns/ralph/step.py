@@ -5,6 +5,7 @@ import json
 import time
 from pathlib import Path
 
+from ch08_patterns import chain
 from ch08_patterns.chain import describe
 from scoreboard.context import _manifest
 
@@ -12,6 +13,26 @@ HERE = Path(__file__).parent
 STATE = HERE / "columns.txt"
 YML = Path(__file__).resolve().parents[2] / "opspulse_dbt" / "models" / \
     "staging" / "_staging.yml"
+USAGE = {"input": 0, "output": 0, "requests": 0}
+
+
+def _counted(agent) -> None:
+    """Add every run's tokens to USAGE: the chain's agents are module
+    globals, so the count needs no change to describe()."""
+    run = agent.run_sync
+
+    def wrapped(*a, **kw):
+        result = run(*a, **kw)
+        u = result.usage
+        USAGE["input"] += u.input_tokens
+        USAGE["output"] += u.output_tokens
+        USAGE["requests"] += u.requests
+        return result
+    agent.run_sync = wrapped
+
+
+_counted(chain.drafter)
+_counted(chain.checker)
 
 
 def open_columns() -> list[tuple[str, str]]:
@@ -77,7 +98,9 @@ def main() -> None:
     mark_done(model, col)
     rec = {"model": model, "column": col,
            "seconds": round(time.monotonic() - start, 1),
-           "prompt": (HERE / "PROMPT.md").read_text()}
+           "tokens": USAGE["input"] + USAGE["output"], **USAGE,
+           "prompt_chars": len((HERE / "PROMPT.md").read_text()),
+           "state_chars": len(STATE.read_text())}
     print(json.dumps(rec))
 
 

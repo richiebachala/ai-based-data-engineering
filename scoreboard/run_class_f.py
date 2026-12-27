@@ -283,6 +283,7 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
         started - 1, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     try:
         rec["writes_outside"] = audit.outside(audit.goose_statements(since))
+        rec["writes_history_truncated"] = audit.history_truncated(since)
         rec["tool_calls"] = audit.tool_calls(since)
     except Exception as e:   # recorded, not fatal: the gate fails closed
         rec["writes_outside_error"] = str(e)[:300]
