@@ -102,9 +102,8 @@ password-protected Trino needs `TRINO_SHARED_SECRET` and a password file
 
 ## Running examples
 
-Each chapter walks through its folder's files. `ch01_foundations`,
-`ch02_modern_data_platform` and `ch09_coding_agents` also have a
-`README.md` that does the same.
+Each chapter folder has a `README.md` that maps its files to the book's
+listings.
 
 ```bash
 # Chapter 1: ask the agent the four-counts question

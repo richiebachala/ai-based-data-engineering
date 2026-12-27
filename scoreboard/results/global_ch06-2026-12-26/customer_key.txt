@@ -1,0 +1,11 @@
+A change to the customer key (represented by `customer_id`) touches:
+
+*   `entity.customer`
+*   `crm_accounts`
+*   `iot_devices`
+*   `support_tickets`
+*   `active_customers_customer_success` metric
+*   `tickets` semantic model
+*   `ticket` entity
+*   `stg_support_tickets` table
+(218.6 s)

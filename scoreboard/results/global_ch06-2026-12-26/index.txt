@@ -1,0 +1,11 @@
+                 pydantic-ai v2.81.0 • pydantic-ai-harness v0.81.0 • Python 3.13.9
+                   update available: pydantic-ai v2.84.0 • pydantic-ai-harness v1.0.0
+      / \
+     /   \       agent: summary_agent • model: ollama:gemma4:12b • tools: 0 • capabilities: 0
+   /___.___\
+  /    |    \    observability: off — see every model and tool call live, with cost
+/      |      \    set it up free with Pydantic Logfire: uvx logfire-cli wizard --task pydantic-ai
+`---.._|_..---'    or use any OpenTelemetry backend: https://pydantic.dev/docs/ai/logfire/#otel
+
+                 goes away once observability is on — or PYDANTIC_AI_NO_BANNER=1
+7 communities (seed=42), summarised and embedded in 309.7 s

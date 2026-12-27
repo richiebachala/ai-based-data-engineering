@@ -1,0 +1,44 @@
+# Class X: global questions (Chapter 6, global search). Answered by
+# ch06_graph/global_search.py, not the agent, and scored outside classes
+# A-G like questions_explain.yaml, so they never move the totals or gates.
+# Key facts are code-checked; the rubric is for the judge.
+
+questions:
+  - id: g01
+    class: X
+    question: What are the main data-quality risks on the platform?
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "names the ~4% of telemetry events with no timestamp",
+           pattern: "4 ?%|(null|no|missing) (event )?timestamp"}
+        - {fact: "names product analytics' rule of ignoring them",
+           pattern: "ignor|exclud|skip"}
+        - {fact: "names the null-timestamp runbook",
+           pattern: "runbook"}
+    rubric: >-
+      The answer names the roughly 4% of IoT telemetry events with no
+      timestamp, says product analytics ignores those events, and points
+      to the null-timestamp runbook. Other risks may be listed too.
+  - id: g02
+    class: X
+    question: What does a change to the customer key touch?
+    truth:
+      kind: key_facts
+      facts:
+        - {fact: "names orders", pattern: "order"}
+        - {fact: "names telemetry", pattern: "telemetry"}
+        - {fact: "names tickets", pattern: "ticket"}
+        - {fact: "names active_customers_sales_ops",
+           pattern: "active_customers_sales_ops"}
+        - {fact: "names active_customers_finance",
+           pattern: "active_customers_finance"}
+        - {fact: "names active_customers_product",
+           pattern: "active_customers_product"}
+        - {fact: "names active_customers_customer_success",
+           pattern: "active_customers_customer_success"}
+        - {fact: "names active_customers",
+           pattern: "active_customers(?!_)"}
+    rubric: >-
+      The answer names the orders, telemetry and tickets data that carry
+      customer_id, and all five active-customer metrics built on them.

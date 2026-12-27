@@ -1,0 +1,7 @@
+The main data-quality risks on the platform are:
+
+*   **Semantic Inconsistency:** There is no unified "active" status because the source data lacks a status flag. This leads to conflicting reporting because Sales Operations, Finance, and Product Analytics use different definitions (for example, Finance only recognizes "PAID" orders, while Sales Operations counts every order).
+*   **Schema Drift and Lineage Breaks:** Changes to the `stg_erp_orders` table schema will break the semantic model and all dependent metrics. There is also a risk associated with changes to the `stg_erp_customers` table columns.
+*   **Data Processing and Mapping Errors:** Risks include join failures caused by inconsistent identifiers in `entity.customer` (leading to data loss) and incorrect column associations within the semantic model.
+*   **Ownership Gaps:** A lack of clear ownership for specific metrics can lead to outdated definitions.
+(82.2 s)

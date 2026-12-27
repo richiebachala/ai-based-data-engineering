@@ -1,0 +1,16 @@
+# opspulse_dbt/models/exposures.yml: Listing 2-14, what sits downstream
+version: 2
+
+exposures:
+  - name: executive_review
+    type: dashboard
+    maturity: high
+    owner:
+      name: Finance analytics
+      email: finance-analytics@opspulse.example
+    description: >-
+      The weekly executive review deck. Shows active customers by
+      region, as finance counts them.
+    depends_on:
+      - metric('active_customers_finance')
+      - ref('dim_customers')

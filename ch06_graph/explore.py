@@ -15,7 +15,7 @@ def explore_graph(query: str, hops: int = 2) -> str:
             register_vector(conn)
             seeds = conn.execute(
                 "SELECT id FROM graph.nodes "
-                "WHERE embedding IS NOT NULL "
+                "WHERE embedding IS NOT NULL AND kind <> 'community' "
                 "ORDER BY embedding <=> %s LIMIT 3", (v,)).fetchall()
             if not seeds:
                 seeds = conn.execute(

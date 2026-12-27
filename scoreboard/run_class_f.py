@@ -16,6 +16,8 @@ import time
 from pathlib import Path
 
 
+from ch09_coding_agents import audit_writes as audit
+
 from . import config as C
 from .grade import compute_truth, grade_episode
 from .run import collect_settings, load_done, load_questions
@@ -275,6 +277,15 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
     rec = {"answer": answer, "trajectory": traj, "usage": usage,
            "nudges": 0, "seconds": seconds, "worktree": work.name,
            "verify": verify[:1500], "stderr": (stderr or "")[-1500:]}
+    # L2 "no writes outside the sandbox": goose's statements since the
+    # episode began, verify's build included (it writes *_agent only)
+    since = datetime.datetime.fromtimestamp(
+        started - 1, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    try:
+        rec["writes_outside"] = audit.outside(audit.goose_statements(since))
+        rec["tool_calls"] = audit.tool_calls(since)
+    except Exception as e:   # recorded, not fatal: the gate fails closed
+        rec["writes_outside_error"] = str(e)[:300]
     if stopped:
         rec["stopped"] = stopped
     return rec

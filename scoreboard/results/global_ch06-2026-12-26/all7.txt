@@ -1,0 +1,28 @@
+===== What are the main data-quality risks on the platform?
+The main data-quality risks on the platform are categorized as follows:
+
+**Semantic and Organizational Risks**
+*   **Semantic Inconsistency:** Different departments (Sales, Finance, and Product Analytics) often use conflicting definitions for key metrics, such as "active" status. For example, Finance only recognizes "PAID" orders as revenue, while Sales Operations counts every order.
+*   **Ownership Gaps:** A lack of clear ownership for specific metrics can lead to outdated definitions and inconsistent reporting.
+
+**Structural and Pipeline Risks**
+*   **Schema Drift and Lineage Breaks:** Any changes to the columns in the underlying `stg_erp_orders` or `stg_erp_customers` tables can break the mapping, the semantic model, and all dependent metrics.
+*   **Join Failures:** Inconsistent identifiers (such as `customer_id`) across different systems (CRM, IoT, ERP) or inconsistencies between the `ticket` entity and the semantic model can cause data loss or orphaned records.
+*   **Mapping Errors:** Risks associated with incorrect column associations within the semantic model.
+
+**Data Integrity and Content Risks**
+*   **Undercounts and Data Gaps:** The `active_customers_product` metric currently ignores approximately 4% of records that have null `event_timestamp` values. Additionally, any tickets dated outside the 2025–2026 range are excluded from the current model.
+*   **Timestamp Issues:** Missing or incorrectly formatted `created_at` timestamps will break 30-day calculations.
+*   **Data Noise:** The `body` field contains unstructured free text, which may be difficult to parse or categorize.
+*   **Duplicates:** Multiple tickets from a single customer may overcount "active" status if not handled correctly.
+(134.6 s, 8 calls)
+
+===== What does a change to the customer key touch?
+A change to the customer key (`customer_id`) affects all other data products and agents. Specifically, it touches the following components:
+
+*   **Entities and Tables:** `entity.customer`, `ticket` entity, `stg_support_tickets` table, and `model.stg_iot_telemetry`.
+*   **Links:** The links between `crm_accounts`, `iot_devices`, and `support_tickets` to the `erp_customers` table.
+*   **Metrics and Products:** The `active_customers_customer_success` metric and the `active_customers_product`.
+*   **Semantic Models:** The `tickets` semantic model and `semantic_model.telemetry`.
+(275.3 s, 8 calls)
+
