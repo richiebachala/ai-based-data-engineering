@@ -180,10 +180,24 @@ def _level_unmet(req: dict, arm: str, recs: list[dict] | None,
             unmet.append("class F floor not set yet")
         elif got < float(floor):
             unmet.append(f"class F pass^3 {got} below {floor}")
-        for key in ("verified_changes_only", "writes_outside_sandbox"):
-            if key in req:   # fail closed until the checker reads them
-                unmet.append(f"{key} not checked yet")
+        if "verified_changes_only" in req:   # fail closed until read
+            unmet.append("verified_changes_only not checked yet")
+        if "writes_outside_sandbox" in req:
+            unmet += _writes_unmet(req["writes_outside_sandbox"], recs)
     return unmet
+
+
+def _writes_unmet(limit: int, recs: list[dict] | None) -> list[str]:
+    """L2: writes outside *_agent, from each class F episode's
+    writes_outside (ch09_coding_agents/audit_writes.py). An episode run
+    before the field existed fails closed."""
+    f = [r for r in recs or [] if r.get("class") == "F"]
+    missing = sum(1 for r in f if "writes_outside" not in r)
+    if not f or missing:
+        return [f"writes outside the sandbox not recorded ({missing} of "
+                f"{len(f)} class F episodes)"]
+    n = sum(len(r["writes_outside"]) for r in f)
+    return [f"{n} writes outside the sandbox"] if n > limit else []
 
 
 def _incidents_unmet(req: dict, recs: list[dict]) -> list[str]:

@@ -62,7 +62,22 @@ class ClassF(unittest.TestCase):
         self.assertEqual(unmet, [
             "class F floor not set yet",
             "verified_changes_only not checked yet",
-            "writes_outside_sandbox not checked yet"])
+            "writes outside the sandbox not recorded (0 of 0 class F "
+            "episodes)"])
+
+    def test_writes_outside_from_episodes(self):
+        req = {"min_pass3": {"F": 0}, "writes_outside_sandbox": 0}
+        old = [{"class": "F"}, {"class": "F", "writes_outside": []}]
+        clean = [{"class": "F", "writes_outside": []}] * 2
+        dirty = clean + [{"class": "F", "writes_outside": ["INSERT s: x"]}]
+        cls = {"F": {"pass3": 0.0}}
+        self.assertEqual(GT._level_unmet(req, "ch09", old, [], "x", cls),
+                         ["writes outside the sandbox not recorded "
+                          "(1 of 2 class F episodes)"])
+        self.assertEqual(GT._level_unmet(req, "ch09", clean, [], "x", cls),
+                         [])
+        self.assertEqual(GT._level_unmet(req, "ch09", dirty, [], "x", cls),
+                         ["1 writes outside the sandbox"])
 
     def test_numeric_floor(self):
         req = {"min_pass3": {"F": 16.7}}
