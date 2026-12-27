@@ -67,15 +67,42 @@ def first_open() -> tuple[str, str] | None:
     return None
 
 
-def mark_done(model: str, col: str) -> None:
+def mark_done(model: str, col: str, status: str = "done") -> None:
     key = f"{model}.{col}"
     lines = []
     for line in STATE.read_text().splitlines():
         if line == f"open {key}":
-            lines.append(f"done {key}")
+            lines.append(f"{status} {key}")
         else:
             lines.append(line)
     STATE.write_text("\n".join(lines) + "\n")
+
+
+def add_column(text: str, model: str, col: str, snippet: str) -> str:
+    """Put the column under the model's columns: key (adding the key when
+    the model has none). describe() returns the description unquoted, and
+    a description with ": " in it is not valid YAML, so it is re-quoted
+    (a JSON string is a YAML double-quoted scalar)."""
+    desc = snippet.split("description: ", 1)[1].strip()
+    entry = (f"      - name: {col}\n"
+             f"        description: {json.dumps(desc)}\n")
+    lines = text.splitlines(keepends=True)
+    try:
+        top = lines.index(f"  - name: {model}\n")
+    except ValueError:
+        raise SystemExit(f"{model} not in {YML.name}")
+    end = next((i for i in range(top + 1, len(lines))
+                if lines[i].startswith("  - ")
+                or not lines[i].startswith(" ")), len(lines))
+    block = lines[top:end]
+    if any(ln.strip() == f"- name: {col}" for ln in block):
+        return text                           # already described
+    if "    columns:\n" in block:
+        at = top + block.index("    columns:\n") + 1
+        lines[at:at] = [entry]
+    else:
+        lines[end:end] = ["    columns:\n", entry]
+    return "".join(lines)
 
 
 def main() -> None:
@@ -87,16 +114,17 @@ def main() -> None:
         return
     model, col = item
     start = time.monotonic()
-    snippet = describe(model, col)
-    # Append under the model in _staging.yml; a person reviews the commit.
-    text = YML.read_text()
-    needle = f"  - name: {model}\n"
-    insert = needle + snippet
-    if needle in text and snippet not in text:
-        text = text.replace(needle, insert, 1)
-        YML.write_text(text)
-    mark_done(model, col)
-    rec = {"model": model, "column": col,
+    try:
+        snippet = describe(model, col)
+    except ValueError as e:   # a gate refused the draft: leave it to a
+        mark_done(model, col, "fail")   # person, go on to the next one
+        error = str(e)[:300]
+    else:
+        # Add under the model in _staging.yml; a person reviews the commit.
+        YML.write_text(add_column(YML.read_text(), model, col, snippet))
+        mark_done(model, col)
+        error = None
+    rec = {"model": model, "column": col, "error": error,
            "seconds": round(time.monotonic() - start, 1),
            "tokens": USAGE["input"] + USAGE["output"], **USAGE,
            "prompt_chars": len((HERE / "PROMPT.md").read_text()),

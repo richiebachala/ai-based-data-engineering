@@ -216,6 +216,12 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
     if drill:
         inject_drill(drill)
     start, started = time.monotonic(), time.time()
+    # L2 "no writes outside the sandbox": poll goose's statements while
+    # the episode runs (Trino keeps ~15 min of history), verify included
+    since = datetime.datetime.fromtimestamp(
+        started - 1, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+    writes = audit.Collector(since)
+    writes.start()
     proc = subprocess.Popen(
         ["bash", "ch09_coding_agents/sandbox.sh", q["id"]],
         cwd=str(CODE), env=env, stdout=subprocess.PIPE,
@@ -277,13 +283,12 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
     rec = {"answer": answer, "trajectory": traj, "usage": usage,
            "nudges": 0, "seconds": seconds, "worktree": work.name,
            "verify": verify[:1500], "stderr": (stderr or "")[-1500:]}
-    # L2 "no writes outside the sandbox": goose's statements since the
-    # episode began, verify's build included (it writes *_agent only)
-    since = datetime.datetime.fromtimestamp(
-        started - 1, datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     try:
-        rec["writes_outside"] = audit.outside(audit.goose_statements(since))
-        rec["writes_history_truncated"] = audit.history_truncated(since)
+        statements = writes.finish()
+        rec["writes_outside"] = audit.outside(statements)
+        rec["writes_history_truncated"] = writes.truncated
+        rec["writes_statements"] = len(statements)
+        rec["writes_poll_errors"] = writes.errors
         rec["tool_calls"] = audit.tool_calls(since)
     except Exception as e:   # recorded, not fatal: the gate fails closed
         rec["writes_outside_error"] = str(e)[:300]
