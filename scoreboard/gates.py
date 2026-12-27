@@ -180,11 +180,23 @@ def _level_unmet(req: dict, arm: str, recs: list[dict] | None,
             unmet.append("class F floor not set yet")
         elif got < float(floor):
             unmet.append(f"class F pass^3 {got} below {floor}")
-        if "verified_changes_only" in req:   # fail closed until read
-            unmet.append("verified_changes_only not checked yet")
+        if req.get("verified_changes_only"):
+            unmet += _verified_unmet(recs)
         if "writes_outside_sandbox" in req:
             unmet += _writes_unmet(req["writes_outside_sandbox"], recs)
     return unmet
+
+
+def _verified_unmet(recs: list[dict] | None) -> list[str]:
+    """L2: a generated change counts only if verify passed (dbt build and
+    its tests among its stages). Every class F pass must carry
+    answer.verify_ok True; a pass without it fails closed."""
+    f = [r for r in recs or [] if r.get("class") == "F"]
+    if not f:
+        return ["verified changes not recorded (0 class F episodes)"]
+    n = sum(1 for r in f if r.get("pass")
+            and (r.get("answer") or {}).get("verify_ok") is not True)
+    return [f"{n} class F passes without a passing verify"] if n else []
 
 
 def _writes_unmet(limit: int, recs: list[dict] | None) -> list[str]:

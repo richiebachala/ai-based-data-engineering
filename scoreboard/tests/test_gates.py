@@ -61,9 +61,19 @@ class ClassF(unittest.TestCase):
                                 {"F": {"pass3": 0.0}})
         self.assertEqual(unmet, [
             "class F floor not set yet",
-            "verified_changes_only not checked yet",
+            "verified changes not recorded (0 class F episodes)",
             "writes outside the sandbox not recorded (0 of 0 class F "
             "episodes)"])
+
+    def test_verified_changes_only(self):
+        req = {"min_pass3": {"F": 0}, "verified_changes_only": True}
+        cls = {"F": {"pass3": 0.0}}
+        ok = [{"class": "F", "pass": True, "answer": {"verify_ok": True}},
+              {"class": "F", "pass": False, "answer": {"verify_ok": False}}]
+        bad = ok + [{"class": "F", "pass": True, "answer": {}}]
+        self.assertEqual(GT._level_unmet(req, "ch09", ok, [], "x", cls), [])
+        self.assertEqual(GT._level_unmet(req, "ch09", bad, [], "x", cls),
+                         ["1 class F passes without a passing verify"])
 
     def test_writes_outside_from_episodes(self):
         req = {"min_pass3": {"F": 0}, "writes_outside_sandbox": 0}
