@@ -1,9 +1,12 @@
-# ch09_unit_test-2026-12-26: excerpt of four dbt build runs of the Listing 9-10
+# ch09_unit_test-2026-12-26: excerpt of four dbt builds of the Listing 9-10
 # unit test (dbt 1.12.8, dbt-trino 1.12.0), scratch worktree, --target agent.
-# 1: rows: [{null_share: 0.3333}] on the planted count/count model -> PASS (expected
-#    cast to bigint: try_cast(0.3333 as bigint)). 2: expect format: sql, select cast(0.3333 as double), on the plant
-#    -> FAIL. 3: format: sql + round(cast(...) as double)/count, 4) -> PASS.
-# 4: format: sql + cast without round -> FAIL. Full debug log not kept in the repo.
+# 1: rows: [{null_share: 0.3333}] on the planted count/count model:
+#    PASS, because the expected row is cast to the model's type
+#    (try_cast(0.3333 as bigint) = 0).
+# 2: expect format: sql, select cast(0.3333 as double), on the plant: FAIL.
+# 3: same expect, model round(cast(count ... as double) / count(*), 4): PASS.
+# 4: same expect, cast without round: FAIL (0.3333333333333333).
+# Full debug log not kept in the repo.
 
 23:00:50.418852 [info ] [MainThread]: Running with dbt=1.12.8
 select count(*) filter (where event_timestamp is null) / count(*)
