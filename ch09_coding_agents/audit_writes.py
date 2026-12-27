@@ -84,7 +84,7 @@ class Collector(threading.Thread):
         self.truncated = False
         self.errors = 0
         self.last = ""
-        self._stop = threading.Event()
+        self._halt = threading.Event()
 
     def poll(self) -> None:
         from scoreboard.tools import sql_rows
@@ -111,12 +111,12 @@ class Collector(threading.Thread):
             self.seen.setdefault(qid, (created, query))
 
     def run(self) -> None:
-        while not self._stop.wait(self.every):
+        while not self._halt.wait(self.every):
             self.poll()
 
     def finish(self) -> list[str]:
         """Stop polling, poll once more, return the statements in order."""
-        self._stop.set()
+        self._halt.set()
         self.join(timeout=self.every + 30)
         self.poll()
         return [q for _, q in sorted(self.seen.values())]

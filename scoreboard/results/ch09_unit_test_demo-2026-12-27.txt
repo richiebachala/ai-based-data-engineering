@@ -1,11 +1,9 @@
 == planted: count / count
-14:16:34  1 of 2 FAIL 1 int_telemetry_null_share::null_share_is_a_fraction ............... [FAIL 1 in 0.31s]
+14:40:22  1 of 2 FAIL 1 int_telemetry_null_share::null_share_is_a_fraction ............... [FAIL 1 in 0.29s]
 actual differs from expected:
 +++,Decimal('0.0')
 ---,Decimal('0.3333333333333333')
-14:16:34  Done. PASS=0 WARN=0 ERROR=1 SKIP=1 NO-OP=0 REUSED=0 TOTAL=2
-== fixed:
-select cast(count(*) filter (where event_timestamp is null) as double)
-       / count(*)
-14:16:37  1 of 2 PASS int_telemetry_null_share::null_share_is_a_fraction ................. [PASS in 0.30s]
-14:16:37  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=2
+14:40:22  Done. PASS=0 WARN=0 ERROR=1 SKIP=1 NO-OP=0 REUSED=0 TOTAL=2
+== fixed: cast to double
+14:40:25  1 of 2 PASS int_telemetry_null_share::null_share_is_a_fraction ................. [PASS in 0.27s]
+14:40:25  Done. PASS=2 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=2

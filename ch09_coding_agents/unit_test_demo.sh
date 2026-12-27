@@ -13,12 +13,18 @@ build() {
   "$CODE/.venv-dbt/bin/dbt" --no-use-colors build \
     --select int_telemetry_null_share --target agent \
     --vars '{schema_suffix: _agent}' --profiles-dir . 2>&1 \
-    | grep -E "differs|^[-+]{3},|null_share_is_a_fraction .*(PASS|FAIL|ERROR)|Done\. " ; return 0
+    | grep -E -e "differs|^[-+]{3},|Done\\. " \
+      -e "null_share_is_a_fraction .*(PASS|FAIL|ERROR)"; return 0
 }
 echo "== planted: count / count"
 build
-sed -i '' 's|^select count(\*) filter (where event_timestamp is null) / count(\*)|select cast(count(*) filter (where event_timestamp is null) as double)\n       / count(*)|' \
-  models/intermediate/int_telemetry_null_share.sql
-echo "== fixed:"; sed -n 2,3p models/intermediate/int_telemetry_null_share.sql
+cat > models/intermediate/int_telemetry_null_share.sql <<'SQL'
+-- The cast fix: a double divided by a count is not integer division.
+select cast(count(*) filter (where event_timestamp is null) as double)
+       / count(*)
+       as null_share
+from {{ ref('stg_iot_telemetry') }}
+SQL
+echo "== fixed: cast to double"
 build
 cd "$CODE" && git worktree remove --force "$WT"

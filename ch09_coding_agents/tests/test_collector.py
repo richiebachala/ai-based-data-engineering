@@ -40,3 +40,16 @@ def test_poll_error_is_counted():
         c = Collector("2026-12-27 01:00:00")
         c.poll()
     assert c.errors == 1 and c.seen == {}
+
+
+def test_start_and_finish():
+    """finish() stops the thread and joins it (Thread has its own _stop
+    on Python 3.11, so the event must not be called that)."""
+    row = [("q1", "2026-12-27 01:00:01", "select 1")]
+    with mock.patch("scoreboard.tools.sql_rows",
+                    side_effect=lambda q: (None, [[False]])
+                    if "coalesce" in q else (None, row)):
+        c = Collector("2026-12-27 01:00:00", every=0.05)
+        c.start()
+        statements = c.finish()
+    assert statements == ["select 1"] and not c.is_alive()
