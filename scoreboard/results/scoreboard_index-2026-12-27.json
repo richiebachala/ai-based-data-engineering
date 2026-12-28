@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "date": "2026-12-27",
+  "questions": "index",
+  "episodes": null,
+  "settings": {
+    "database": "opspulse_ch06idx"
+  },
+  "models": {
+    "gemma4:12b": {
+      "settings": {
+        "model": "gemma4:12b",
+        "base_url": "http://localhost:11434/v1"
+      },
+      "arms": {
+        "index": {
+          "classes": {
+            "IDX": {
+              "extract": {
+                "seconds": 475.2,
+                "input_tokens": 5156,
+                "output_tokens": 13301,
+                "requests": 5,
+                "edges": 12
+              },
+              "summaries": {
+                "seconds": 331.1,
+                "input_tokens": 2880,
+                "output_tokens": 8341,
+                "requests": 7,
+                "communities": 7
+              },
+              "seconds": 806.3,
+              "input_tokens": 8036,
+              "output_tokens": 21642,
+              "requests": 12
+            },
+            "all": {
+              "seconds": 806.3,
+              "input_tokens": 8036,
+              "output_tokens": 21642,
+              "requests": 12
+            }
+          }
+        }
+      }
+    }
+  }
+}

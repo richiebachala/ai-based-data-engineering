@@ -21,6 +21,17 @@ if [ "${CH09_BARE:-}" = "1" ]; then
   rm -f AGENTS.md
   rm -rf .agents
 fi
+if [ "${CH09_SKILLS_INLINE:-}" = "1" ]; then  # same text, no Skills
+  for f in .agents/skills/*/SKILL.md; do
+    awk 'NR == 1 && /^---$/ { fm = 1; next }
+         fm && /^---$/ { fm = 0; print d; next }
+         fm && /^name:/ { sub(/^name: */, ""); print "## Skill: " $0 }
+         fm && /^  / { sub(/^ +/, ""); d = d (d ? " " : "") $0 }
+         fm { next }
+         { print }' "$f" | { echo; cat; } >> AGENTS.md
+    rm -f "$f"     # scripts stay: both arms run the same tools
+  done
+fi
 if [ -n "${CH09_PLANT:-}" ]; then
   mkdir -p opspulse_dbt/models/intermediate
   cp "$launch/ch09_coding_agents/planted/${CH09_PLANT}.sql" \

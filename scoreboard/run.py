@@ -179,6 +179,10 @@ def run(args) -> Path:
     client = make_client(args.base_url, args.api_key)
     for model in args.models:
         conf = collect_settings(model)
+        conf["agent"] = args.agent   # which path served the tools
+        if args.agent == "pydantic":
+            conf["mcp_url"] = os.environ.get(
+                "OPSPULSE_MCP_URL", "http://127.0.0.1:8765/mcp")
         for run_no in range(args.runs):
             for arm in args.arms:
                 arm_runs = ARMS.get(arm, {}).get("runs")

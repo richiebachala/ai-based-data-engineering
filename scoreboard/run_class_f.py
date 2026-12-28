@@ -207,6 +207,8 @@ def run_episode(q: dict, arm: str, run_no: int, out: Path, model: str) -> dict:
         "PYTHONPATH": str(CODE),
         "SANDBOX_ROOT": str(sandbox_root(out)),
         "CH09_BARE": "1" if arm.endswith("bare") else "0",
+        "CH09_SKILLS_INLINE": "1" if arm.endswith("skills_inline")
+        else "0",
         "CH09_PLANT": q.get("plant") or "",
         "DRILL_SCHEMA": "raw_drill" if drill else "",
         "OPSPULSE_RAW_SCHEMA": "raw_drill" if drill else env.get(
