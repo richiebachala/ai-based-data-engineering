@@ -12,7 +12,7 @@ from pydantic_ai.mcp import MCPToolset
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.ollama import OllamaProvider
 from pydantic_ai.settings import ModelSettings
-from pydantic_ai.usage import UsageLimits
+from pydantic_ai.usage import RunUsage, UsageLimits
 
 from ch12_ops.wrap_episode import tokens_from
 from scoreboard import config as C
@@ -85,10 +85,12 @@ def trajectory_from(messages) -> list[dict]:
     return traj
 
 
-async def run_episode(agent: Agent, question: str):
+async def run_episode(agent: Agent, question: str,
+                      usage: RunUsage | None = None):
     async with asyncio.timeout(C.EPISODE_BUDGET):
         result = await agent.run(
-            question, usage_limits=UsageLimits(request_limit=C.MAX_TURNS))
+            question, usage=usage,
+            usage_limits=UsageLimits(request_limit=C.MAX_TURNS))
     return result
 
 
@@ -99,8 +101,9 @@ def run_scoreboard_episode(model: str, arm: str, question: str,
     start = time.monotonic()
     system = system_for(arm, tables)
     agent = make_agent(system, model_name=model)
+    spent = RunUsage()  # filled as the run goes, kept if it stops early
     try:
-        result = asyncio.run(run_episode(agent, question))
+        result = asyncio.run(run_episode(agent, question, spent))
         out = result.output
         msgs = result.all_messages()
         answer = out.model_dump() if hasattr(out, "model_dump") else out
@@ -113,10 +116,12 @@ def run_scoreboard_episode(model: str, arm: str, question: str,
                 "nudges": 0, "nudged": [], "server_retries": 0,
                 "seconds": time.monotonic() - start}
     except TimeoutError:
-        return {"answer": None, "trajectory": [], "usage": {},
-                "nudges": 0, "seconds": time.monotonic() - start,
-                "stopped": "budget"}
+        stopped = {"stopped": "budget"}
     except UsageLimitExceeded:
-        return {"answer": None, "trajectory": [], "usage": {},
-                "nudges": 0, "seconds": time.monotonic() - start,
-                "stopped": "max_turns"}
+        stopped = {"stopped": "max_turns"}
+    except Exception as e:  # recorded with what it spent
+        stopped = {"stopped": "error", "error": str(e)[:500]}
+    return {"answer": None, "trajectory": [],
+            "usage": {"prompt": spent.input_tokens,
+                      "completion": spent.output_tokens},
+            "nudges": 0, "seconds": time.monotonic() - start, **stopped}

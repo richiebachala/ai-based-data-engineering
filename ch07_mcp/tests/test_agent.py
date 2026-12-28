@@ -40,3 +40,31 @@ class AgentMap(unittest.TestCase):
             self.assertIn(name, T.IMPLS)
             self.assertIn(name, T.BY_NAME)
         self.assertNotIn("explore_graph", CH05)
+
+
+class UsageKeptTest(unittest.TestCase):
+    """run_episode fills the RunUsage it is given, even when it stops."""
+
+    def test_turn_limit_keeps_usage(self):
+        import asyncio
+        from unittest import mock
+
+        from pydantic_ai import Agent
+        from pydantic_ai.exceptions import UsageLimitExceeded
+        from pydantic_ai.models.test import TestModel
+        from pydantic_ai.usage import RunUsage
+
+        from ch07_mcp import agent as A
+
+        bot = Agent(TestModel(call_tools=["probe"]), output_type=str)
+
+        @bot.tool_plain
+        def probe() -> str:
+            return "x"
+
+        spent = RunUsage()
+        with mock.patch.object(A.C, "MAX_TURNS", 1):
+            with self.assertRaises(UsageLimitExceeded):
+                asyncio.run(A.run_episode(bot, "hi", spent))
+        self.assertEqual(spent.requests, 1)
+        self.assertGreater(spent.input_tokens, 0)
