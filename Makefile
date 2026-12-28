@@ -8,6 +8,7 @@
 #   make gate TAG=...         fail if a report falls below a floor
 # Override on the command line, e.g.
 #   make scoreboard MODELS="gemma4:12b gpt-oss:20b" BASE_URL=http://host/v1
+#   make scoreboard ARMS=ch07 AGENT=pydantic   tools over MCP (Chapter 7)
 
 PY        ?= .venv/bin/python
 MODELS    ?= gemma4:12b
@@ -18,6 +19,7 @@ QUESTIONS ?= scoreboard/questions_v2.yaml
 DATE      := $(shell date +%Y-%m-%d)
 TAG       ?= $(DATE)
 SMOKE_IDS ?= v01 v06
+AGENT     ?= openai
 
 export SB_BASE_URL := $(BASE_URL)
 
@@ -26,7 +28,8 @@ export SB_BASE_URL := $(BASE_URL)
 
 scoreboard:
 	"$(PY)" -u -m scoreboard.run --models $(MODELS) --arms $(ARMS) \
-	  --runs $(RUNS) --questions $(QUESTIONS) --tag $(TAG)
+	  --runs $(RUNS) --questions $(QUESTIONS) --tag $(TAG) \
+	  --agent $(AGENT)
 	$(MAKE) scoreboard-report TAG=$(TAG)
 
 scoreboard-smoke:
