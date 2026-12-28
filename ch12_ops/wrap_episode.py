@@ -3,8 +3,7 @@ from opentelemetry import trace
 
 
 def tokens_from(result) -> tuple[int, int]:
-    fn = getattr(result, "usage", None)
-    u = fn() if callable(fn) else fn
+    u = getattr(result, "usage", None)  # a property on pydantic-ai 2.81+
     if u is None:
         return 0, 0
     prompt = (getattr(u, "input_tokens", 0)
