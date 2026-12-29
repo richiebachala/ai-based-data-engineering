@@ -64,8 +64,8 @@ iceberg.rest-catalog.warehouse=$CATALOG
 iceberg.rest-catalog.security=OAUTH2
 iceberg.rest-catalog.oauth2.credential=$ID:$SECRET
 iceberg.rest-catalog.oauth2.scope=PRINCIPAL_ROLE:ALL
-# Phase 0: static storage keys. Polaris credential vending against RustFS
-# returned keys RustFS rejected; revisit for the governance chapter.
+# Static storage keys. Vending works once a catalog sets stsEndpoint and
+# roleArn (ch13_gov/sts_probe.py); this stack has not switched yet.
 iceberg.rest-catalog.vended-credentials-enabled=false
 fs.native-s3.enabled=true
 s3.endpoint=http://rustfs:9000
