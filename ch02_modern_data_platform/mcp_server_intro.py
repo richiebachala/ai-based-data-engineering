@@ -7,7 +7,7 @@
 # Complete implementations are provided where the full code is shown.
 
 """
-MCP server introduction — minimal FastMCP catalog server.
+MCP server introduction — minimal MCPServer catalog server.
 
 This file introduces the MCP pattern used throughout the book.
 Chapter 7 builds the full three-server stack (catalog, analytics, operations).
