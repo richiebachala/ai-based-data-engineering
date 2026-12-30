@@ -3,6 +3,7 @@
 #   make scoreboard-smoke     2 questions, 1 run, 1 model, both arms
 #   make scoreboard-report    JSON + table from existing results, no model
 #   make scoreboard-test      offline unit tests
+#   make chapter-test         chapter test suites (skip what needs the platform)
 #   make scoreboard-incidents TAG=...  Chapter 11 incident tasks (L3)
 #   make gates TAG=...        write gates.yaml floors from a baseline report
 #   make gate TAG=...         fail if a report falls below a floor
@@ -24,7 +25,7 @@ AGENT     ?= openai
 export SB_BASE_URL := $(BASE_URL)
 
 .PHONY: scoreboard scoreboard-smoke scoreboard-report scoreboard-test \
-        scoreboard-incidents gates gate
+        chapter-test scoreboard-incidents gates gate
 
 scoreboard:
 	"$(PY)" -u -m scoreboard.run --models $(MODELS) --arms $(ARMS) \
@@ -44,6 +45,9 @@ scoreboard-report:
 
 scoreboard-test:
 	"$(PY)" -m unittest discover -s scoreboard/tests -t .
+
+chapter-test:
+	"$(PY)" -m pytest -q --import-mode=importlib $(wildcard ch*/tests)
 
 scoreboard-incidents:
 	"$(PY)" -u -m scoreboard.run_incidents --runs $(RUNS) --tag $(TAG) \

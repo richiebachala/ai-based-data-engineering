@@ -106,6 +106,29 @@ jobs:
             --results scoreboard/examples/sample_results.json \
             | diff - scoreboard/examples/sample.rendered.md
 
+  chapter-tests:
+    name: Chapter tests (no platform needed)
+    runs-on: ubuntu-latest
+    # Tests that need Trino, Postgres, dbt's manifest or a model skip
+    # themselves; the rest run here the way a fresh clone runs them.
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-v2.txt
+
+      - name: Install the v2 environment
+        run: pip install --quiet -r requirements-v2.txt
+
+      - name: Generator asserts (no data written)
+        run: python setup/opspulse_generator.py --target none
+
+      - name: Chapter test suites
+        run: make chapter-test PY=python
+
   # Disabled: needs the compose stack and a local model, so it can only run
   # on a self-hosted runner (24 GB machine with `core` + `pipelines` up and
   # Ollama serving gemma4:12b). To enable: register a runner labelled
