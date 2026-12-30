@@ -1,6 +1,6 @@
 -- OpsPulse canonical definitions
 -- ===========================================================================
--- Portable SQL (runs on both DuckDB and Snowflake). Loaded automatically by
+-- Portable SQL with literal dates. Loaded automatically by
 -- opspulse_generator.py after the raw tables are created.
 --
 -- The star of the OpsPulse story: FOUR teams count "active customers" FOUR

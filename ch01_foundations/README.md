@@ -10,7 +10,6 @@ the `code/` directory.
 |------|---------|
 | `four_counts.sql` | The four teams' "active customer" definitions as one Trino query |
 | `ask_agent.py` | A minimal agent: OpenAI client, one `run_sql` tool, local model |
-| `ai_readiness_checklist.py` | v1 code, moves to a later chapter; not used here |
 
 ## Setup gotchas
 

@@ -47,10 +47,8 @@ compose stack), `opspulse_dbt/` (the dbt project) and `scoreboard/` (the
 
 The first edition's Snowflake-era code is kept at the tag `v1-snowflake`
 (`git clone --branch v1-snowflake` the repository): its chapter folders, its
-requirements files and its `.env.example`. The generator still loads
-OpsPulse into Snowflake with `--target snowflake`; install
-`snowflake-connector-python` first, since `requirements-v2.txt` does not
-include it.
+requirements files, its `.env.example` and the generator's
+`--target snowflake` loader.
 
 ## Run this first: the OpsPulse dataset
 

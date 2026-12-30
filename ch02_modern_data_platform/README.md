@@ -18,9 +18,6 @@ python3 -m venv .venv-dbt
 | `iceberg_time_travel.sql` | Listings 2-2 and 2-3: scratch `sandbox.telemetry` snapshots and `ADD COLUMN` (Trino) |
 | `build_capability_index.py` | Listing 2-15. Run from `opspulse_dbt/` after a build: writes `opspulse_dbt/docs/capabilities.yml` from `config.meta.capability`; exits 1 on a missing `question`/`freshness_sla` or an unknown MetricFlow metric |
 | `capabilities.yml` | v1 code: a copy of the capability index for the first edition's MCP examples; not used here |
-| `lineage_openlineage.py` | v1 code: OpenLineage events from the Python client; v2 emits them with `dbt-ol`; not used here |
-| `platform_context.md` | v1 code: hand-maintained prose context; not used here |
-| `mcp_server_intro.py` | v1 code: an MCP catalog server on Snowflake; not used here (the v2 server is in `ch07_mcp/`) |
 
 ## What the chapter builds
 

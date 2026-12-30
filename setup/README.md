@@ -5,11 +5,12 @@ global operational analytics platform (ERP + CRM + IoT + support tickets). This
 folder builds that dataset once, deterministically, and reproduces the canonical
 facts the book relies on.
 
-There are **two runnability tiers**. Pick the one that matches how far you want to go.
+There are **two load targets**. Pick the one that matches how far you want to go:
+a local DuckDB file, or Iceberg tables in Polaris on the open platform.
 
 ## Tier A — zero account (local DuckDB)
 
-No Snowflake account and no API keys required. This is the fastest way to explore
+No account and no API keys required. This is the fastest way to explore
 the data and run the pure-Python / analytics chapters.
 
 ```bash
@@ -23,23 +24,15 @@ Then poke at it:
 duckdb setup/opspulse.duckdb -c "SELECT * FROM v_active_customer_divergence;"
 ```
 
-## Tier B — Snowflake free trial
+## Open platform — Iceberg tables in Polaris
 
-Loads the *same* dataset into Snowflake so the SQL / Cortex / dbt chapters
-(Ch 8, 9, 12) run against real tables. Uses the credentials in your `.env`
-(see the top-level [`code/README.md`](../README.md)).
+Loads the *same* dataset into Iceberg tables in the `raw` namespace, which
+is what the chapters read through Trino. Start the core stack first:
 
 ```bash
-pip install -r setup/requirements-setup.txt
-python setup/opspulse_generator.py --target snowflake
+docker compose -f platform/compose.yaml up -d --wait
+python setup/opspulse_generator.py --target iceberg
 ```
-
-By default this creates database `OPSPULSE`, schema `PUBLIC`. Override with
-`SNOWFLAKE_DATABASE` / `SNOWFLAKE_SCHEMA` in your `.env`.
-
-> **Cost note:** loading OpsPulse is a handful of small tables and fits
-> comfortably inside the Snowflake free trial ($400 credits / 30 days). Loading
-> uses an XS warehouse for a few seconds.
 
 ## What gets built
 

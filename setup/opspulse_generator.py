@@ -1,10 +1,9 @@
 """OpsPulse synthetic dataset generator.
 
 Generates the running case-study dataset for *AI-Based Data Engineering*
-(Richie Bachala, Packt). One canonical definition, two load targets:
+(Richie Bachala, Packt). One canonical definition, several load targets:
 
     Tier A (zero account):  local DuckDB file        --target duckdb
-    Tier B (free trial):    Snowflake tables          --target snowflake
     Open platform (v2):     Iceberg tables in Polaris  --target iceberg
     SQL only:               emit portable INSERTs      --target sql
 
@@ -30,9 +29,6 @@ Usage
     # Tier A — local DuckDB (no account, no keys)
     python setup/opspulse_generator.py --target duckdb \
         --out setup/opspulse.duckdb
-
-    # Tier B — load into Snowflake (reads .env credentials)
-    python setup/opspulse_generator.py --target snowflake
 
     # Open platform — Iceberg tables in Polaris (needs the core stack:
     # docker compose -f platform/compose.yaml up -d --wait)
@@ -79,7 +75,7 @@ AS_OF = dt.date(2026, 6, 30)  # fixed "today" so counts are reproducible
 N_CUSTOMERS = 20_000
 
 # Window boundaries derived from AS_OF (kept as literals so the SQL in
-# definitions.sql is portable across DuckDB and Snowflake).
+# definitions.sql needs no engine-specific date functions).
 WINDOW_90D = dt.date(2026, 4, 1)  # order within last ~90 days
 WINDOW_30D = dt.date(2026, 6, 1)  # event within last ~30 days
 
@@ -538,55 +534,6 @@ def write_duckdb(tables: dict[str, pd.DataFrame], out: str) -> None:
     )
 
 
-def write_snowflake(tables: dict[str, pd.DataFrame]) -> None:
-    import snowflake.connector
-    from snowflake.connector.pandas_tools import write_pandas
-
-    try:
-        from dotenv import load_dotenv
-
-        load_dotenv(Path(__file__).parents[1] / ".env")
-    except Exception:
-        pass
-
-    database = os.getenv("SNOWFLAKE_DATABASE", "OPSPU")
-    schema = os.getenv("SNOWFLAKE_SCHEMA", "PUBLIC")
-    conn = snowflake.connector.connect(
-        account=os.environ["SNOWFLAKE_ACCOUNT"],
-        user=os.environ["SNOWFLAKE_USER"],
-        password=os.environ["SNOWFLAKE_PASSWORD"],
-        warehouse=os.getenv("SNOWFLAKE_WAREHOUSE", "COMPUTE_WH"),
-    )
-    cur = conn.cursor()
-    cur.execute(f"CREATE DATABASE IF NOT EXISTS {database}")
-    cur.execute(f"USE DATABASE {database}")
-    cur.execute(f"CREATE SCHEMA IF NOT EXISTS {schema}")
-    cur.execute(f"USE SCHEMA {database}.{schema}")
-
-    for name, df in tables.items():
-        write_pandas(
-            conn,
-            df,
-            name,
-            auto_create_table=True,
-            overwrite=True,
-            database=database,
-            schema=schema,
-        )
-        print(f"  loaded {name:20s} {len(df):>8,d} rows")
-
-    for stmt in _split_statements(_definitions_sql()):
-        cur.execute(stmt)
-
-    cur.close()
-    conn.close()
-    print(f"\nTier B ready: loaded into {database}.{schema}")
-    print(
-        f"  Try:  SELECT * FROM "
-        f"{database}.{schema}.V_ACTIVE_CUSTOMER_DIVERGENCE;"
-    )
-
-
 ICEBERG_NAMESPACE = "raw"
 
 
@@ -678,8 +625,6 @@ def _sha(obj) -> str:
 def _load(tables, args) -> None:
     if args.target == "duckdb":
         write_duckdb(tables, args.out)
-    elif args.target == "snowflake":
-        write_snowflake(tables)
     elif args.target == "iceberg":
         write_iceberg(tables, args.namespace)
     else:
@@ -776,7 +721,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Generate the OpsPulse dataset.")
     ap.add_argument(
         "--target",
-        choices=["duckdb", "snowflake", "iceberg", "none"],
+        choices=["duckdb", "iceberg", "none"],
         default="duckdb",
         help=(
             "Where to load the data. 'none' just verifies the divergence "
