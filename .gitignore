@@ -71,3 +71,6 @@ scoreboard/results/*.log
 setup/generated/
 scoreboard/results/episodes_*.jsonl
 scoreboard/results/scoreboard_smoke-*.json
+
+# Written by ch08_patterns/ralph/ralph.sh on each run
+ch08_patterns/ralph/usage.jsonl

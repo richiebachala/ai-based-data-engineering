@@ -32,5 +32,10 @@ class Server(unittest.TestCase):
             "readOnlyHint")
 
     def test_catalog_resource_matches_ch04_context(self):
+        # Needs dbt's manifest.json and a running Trino, like Chapter 4.
+        try:
+            expected = catalog_context()
+        except OSError as e:  # no manifest yet, or Trino not up
+            self.skipTest(f"platform not built: {e}")
         from ch07_mcp.server import catalog
-        self.assertEqual(catalog(), catalog_context())
+        self.assertEqual(catalog(), expected)
