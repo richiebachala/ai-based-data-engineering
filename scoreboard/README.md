@@ -51,5 +51,7 @@ tokens, timeouts) has an `SB_*` environment variable.
 ## Results
 
 Runs write to `results/`: `episodes_<tag>.jsonl` (one line per question
-and run) and `scoreboard_<tag>.json` (the report). The tagged runs the book
-prints are kept there; each chapter names the tag it reads.
+and run) and `scoreboard_<tag>.json` (the report). The full tagged runs
+the book prints are kept there, so `make scoreboard-report TAG=<tag>` prints
+the table of any 60-question run without a model; each chapter names the tag it reads. Smoke
+runs and one-question checks are not kept.

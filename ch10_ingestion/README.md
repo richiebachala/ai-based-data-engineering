@@ -35,6 +35,9 @@ live feed.
 | `lineage.py` | Listing 10-14: one OpenLineage event per load, posted to the lineage receiver |
 | `tests/` | `test_anomalies.py` (profile rules), `test_breaker.py` (opens after 3 faults, probes, closes), `test_stream.py` (one upsert per batch; waits out an outage) |
 
+Listing 10-10 is `opspulse_dbt/models/staging/stg_contracts.yml`, 10-11 is
+`stg_support_tickets.sql` beside it, and 10-15 is the class D run at `ch10`.
+
 ## What the chapter builds
 
 - **Profiling:** one query per table, rules that warn, and a short summary

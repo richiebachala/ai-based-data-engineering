@@ -19,7 +19,7 @@ so the eval run sends nothing off your machine.
 
 | File | Description |
 |------|-------------|
-| `judge_explain.py` | Section 3.6: grades the class X explanations. The key-facts check runs first (code), then two G-Eval calls on gpt-oss:20b: the question's rubric (a 0-1 score) and a strict yes/no "does the answer state every key fact?". Writes `scoreboard/results/judge_<tag>.jsonl`; finished episodes are skipped, so a stopped run resumes |
+| `judge_explain.py` | Section 3.6, Listing 3-8: grades the class X explanations. The key-facts check runs first (code), then two G-Eval calls on gpt-oss:20b: the question's rubric (a 0-1 score) and a strict yes/no "does the answer state every key fact?". Writes `scoreboard/results/judge_<tag>.jsonl`; finished episodes are skipped, so a stopped run resumes |
 | `calibrate_judge.py` | Listing 3-9: Cohen's kappa between the judge's yes/no and the key-facts check; `--labels` swaps in your own labels. Writes `scoreboard/results/scoreboard_judge-<tag>.json` |
 
 Listings 3-1 to 3-7, 3-10 and 3-11 (questions, graders, gates) are code in

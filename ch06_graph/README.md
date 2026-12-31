@@ -32,6 +32,10 @@ extension) join `requirements-v2.txt`.
 | `check_edges.py` | Listing 6-13: scores extracted edges against the deterministic graph, which is a free answer key for relationship hallucination |
 | `tests/` | `test_impact.py` compares the Postgres walk with `Lineage` on c01, c02, c03, c06 and c07, and NetworkX on c01; `test_check_edges.py` checks that a copied walk passes and an invented edge is flagged |
 
+Listing 6-3 is the join tests in `opspulse_dbt/models/staging/_sources.yml`,
+6-11 is an example query to run in Trino, and 6-14 is the `ch06` level in
+`scoreboard/levels.yaml`.
+
 ## What the chapter builds
 
 - **A context graph in Postgres:** models, columns, semantic models,

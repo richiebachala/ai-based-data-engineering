@@ -27,6 +27,9 @@ swap costs seconds.
 | `budget.py` | Listing 8-11: a hard budget and a partial answer |
 | `tests/` | `test_router.py` (offline shape of the alert set; routing needs the model), `test_gates_l2.py` (L2 is written and locked, no class F yet) |
 
+Listing 8-10 is two levels in `scoreboard/levels.yaml`, 8-12 is the L2 block
+in `scoreboard/gates.yaml`, and 8-13 is the `make gate` command that checks it.
+
 ## What the chapter builds
 
 - **Alert triage as a router:** scored 27 of 30 on the labelled set and sent

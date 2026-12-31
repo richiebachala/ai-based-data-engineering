@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "date": "explain-2026-12-14",
+ "questions": "questions_explain.yaml",
+ "episodes": "judge_explain-2026-12-14.jsonl",
+ "models": {
+  "gpt-oss:20b": {
+   "settings": {},
+   "arms": {
+    "judge": {
+     "classes": {
+      "X": {
+       "n": 35,
+       "kappa": 0.711,
+       "agreement": 85.7,
+       "key_facts_pass_rate": 57.1,
+       "judge_facts_pass_rate": 54.3,
+       "judge_rubric_pass_rate": 42.9
+      }
+     }
+    }
+   }
+  }
+ }
+}

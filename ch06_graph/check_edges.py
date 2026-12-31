@@ -1,4 +1,5 @@
-"""Unsupported claimed edges vs walked edges and graph.edges."""
+"""Score extracted edges against the graph (Listing 6-13), and find edges
+an answer claims that neither the walk nor graph.edges holds."""
 from __future__ import annotations
 
 import re
@@ -26,6 +27,25 @@ def unsupported_edges(answer: str, walked: list[str]) -> list[str]:
         if claim not in held and _swap(claim) not in held:
             bad.append(claim)
     return bad
+
+
+def score_extraction(llm: set[tuple], true: set[tuple],
+                     named: dict[str, set[str]]) -> dict:
+    """llm: (doc, node) mentions; true: undirected (a, b) node pairs;
+    named: doc -> the platform nodes its text names (string match)."""
+    def joined(a, b):
+        return (a, b) in true or (b, a) in true
+
+    pairs = {(a, b) for d, a in llm for e, b in llm
+             if d == e and a < b}
+    precision = (sum(joined(a, b) for a, b in pairs) / len(pairs)
+                 if pairs else 0.0)
+    expected = {(a, b) for ns in named.values() for a in ns for b in ns
+                if a < b and joined(a, b)}
+    recall = (len(expected & pairs) / len(expected)
+              if expected else 0.0)
+    return {"precision": round(precision, 3), "recall": round(recall, 3),
+            "pairs": len(pairs), "expected": len(expected)}
 
 
 def _label(nid: str) -> str:

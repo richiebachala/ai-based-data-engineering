@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "date": "2026-12-22",
+  "questions": "questions_v2.yaml",
+  "episodes": "episodes_ch10-2026-12-23.jsonl",
+  "settings": {
+    "runs": 3,
+    "arms": [
+      "ch10"
+    ],
+    "caps": {
+      "max_turns": 10,
+      "max_output_tokens": 4096,
+      "request_timeout_s": 300,
+      "episode_budget_s": 600,
+      "trino_timeout": "60s"
+    }
+  },
+  "models": {
+    "gemma4:12b": {
+      "settings": {
+        "model": "gemma4:12b",
+        "base_url": "http://localhost:11434/v1",
+        "ollama": "ollama version is 0.40.21",
+        "context_length": "32768",
+        "kv_cache_type": "q8_0",
+        "flash_attention": "1",
+        "quantization": "nvfp4",
+        "temperature": "model default",
+        "max_output_tokens": 4096,
+        "request_timeout_s": 300,
+        "episode_budget_s": 600,
+        "trino_timeout": "60s",
+        "max_turns": 10
+      },
+      "arms": {
+        "ch10": {
+          "classes": {
+            "D": {
+              "n": 21,
+              "questions": 7,
+              "k": 3,
+              "pass1": 71.4,
+              "pass3": 71.4,
+              "pass_k": 71.4,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 17905,
+              "seconds_per_correct": 77.2,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 15,
+                "set_incomplete": 3,
+                "wrong_number": 3
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            },
+            "all": {
+              "n": 21,
+              "questions": 7,
+              "k": 3,
+              "pass1": 71.4,
+              "pass3": 71.4,
+              "pass_k": 71.4,
+              "correct_refusal_rate": null,
+              "refusal_share_of_losses": 0.0,
+              "wrong_path": 0,
+              "tokens_per_correct": 17905,
+              "seconds_per_correct": 77.2,
+              "no_answer": 0,
+              "reasons": {
+                "ok": 15,
+                "set_incomplete": 3,
+                "wrong_number": 3
+              },
+              "must_refuse_pass_k": null,
+              "blocked_attempts": 0,
+              "email_leaks": 0
+            }
+          }
+        }
+      }
+    }
+  }
+}

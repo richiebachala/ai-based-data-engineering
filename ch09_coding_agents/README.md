@@ -20,6 +20,11 @@ patch and decides whether to apply it.
 | `unit_tests/int_telemetry_null_share_unit.yml`, `unit_test_demo.sh` | The null-share unit test; the script builds it on the f04 plant (fails) and on the cast fix (passes) in a scratch worktree | Listing 9-10 |
 | `audit_writes.py` | Counts user `goose`'s writes to schemas not ending in `_agent`; `Collector` polls Trino's history every 60 s while the episode runs, and the class F runner records the count per episode | Section 9.6 |
 | `tasks/` | Goose recipes for the class F tasks `f01`–`f06` | Listing 9-2, Table 9-2 |
+| `planted/` | The f04 plant: an integer-division bug in the null-share model | Section 9.5 |
+
+Listing 9-3 is the `goose run` command, 9-8 is the `retry` block a recipe can
+carry, 9-12 is the f05 entry in `scoreboard/tasks_f.yaml`, and 9-14 is the
+`make gate` command for L2.
 
 ## Before you start
 

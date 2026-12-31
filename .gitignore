@@ -59,7 +59,7 @@ inference_audit.jsonl
 dbt_packages/
 logs/
 target/
-target-drill/
+target-*/
 
 # Platform runtime artefacts
 .venv/

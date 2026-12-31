@@ -26,6 +26,8 @@ the oldest messages in a multi-turn tool conversation.
 
 Listings 4-5, 4-8, 4-9 (catalog listing, context packer, `search_catalog`)
 are in `scoreboard/context.py`; 4-6 adds dbt descriptions in `opspulse_dbt/`.
+The repository's `search_catalog` also hides objects that later chapters add.
+Listings 4-10 (one padding size) and 4-12 (the full `ch04` run) are commands.
 
 ## What the chapter builds
 

@@ -49,4 +49,4 @@ variable (`_raw_drill`, Chapter 2).
 | `docs/capabilities.yml` | Per model: owner, the question it answers, freshness SLA, known gaps (Chapter 2) |
 
 Tests are declared under `data_tests:`, which needs dbt 1.8 or later; this
-project pins dbt 1.10.
+project installs dbt Core 1.10 or later, below 2.0 (tested on 1.12.8).

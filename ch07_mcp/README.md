@@ -23,6 +23,9 @@ and `sqlglot`.
 | `server_ch05.py` | Listing 7-12: the `ch05` tools over MCP, unchanged, for the parity run |
 | `tests/` | `test_guard.py` (Listing 7-7: blocked and allowed SQL), `test_errors.py` (one test per typed error code), `test_server.py` (seven tools; catalog bytes match Chapter 4), `test_agent.py` (trajectory mapping from PydanticAI message parts) |
 
+Listing 7-2 is a `curl` call to `minimal_server.py`, 7-3 compares two tool
+descriptions, and 7-9 is a query on Trino's `system.runtime.queries`.
+
 ## What the chapter builds
 
 - **One governed server:** the agent reaches the data only through

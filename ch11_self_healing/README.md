@@ -33,6 +33,9 @@ shared Postgres; `pydantic-ai-harness` loads the agent's Skills. The DAG
 | `data_server.py` | The drill data server plus `raw_landing.<table>`, so the agent can read late rows; the guard still checks every query |
 | `tests/` | `test_remediation.py`: planted tests for the fix shape and the write server's refusals (the server tests need the shared Postgres) |
 
+Listing 11-13 is the i02 entry in `scoreboard/tasks_l3.yaml`, and 11-14 runs
+the incident tasks and the gate.
+
 ## What the chapter builds
 
 - **Airflow checks and retries**, then a watcher turns the failure that is
